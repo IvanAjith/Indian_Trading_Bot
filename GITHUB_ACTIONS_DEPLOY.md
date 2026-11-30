@@ -100,3 +100,7 @@ GitHub's scheduler skipped the Friday weekly review on 27 Nov (no run at all), a
 - **Weekly review:** URL `https://api.github.com/repos/IvanAjith/Indian_Trading_Bot/actions/workflows/weekly-review.yml/dispatches`, Fridays **17:00** (`0 17 * * 5`).
 - **Holiday notice:** URL `https://api.github.com/repos/IvanAjith/Indian_Trading_Bot/actions/workflows/holiday-notice.yml/dispatches`, every day **20:00** (`0 20 * * *`). Only matters before an NSE holiday (the next one in the list is 25 Dec); the bot itself also detects a closed market at 09:20 and stands down.
 
+
+
+## Check the Angel One login (after changing any Angel One secret)
+Actions -> "Check Angel One login" -> Run workflow. It logs in with the saved secrets, reads a NIFTY price, 15-minute candles and daily history, and sends the result to Telegram (✅ passed / ❌ failed with the reason). It never trades. Run it after changing the TOTP key, PIN or API key, and any evening before a trading day if you want certainty.
