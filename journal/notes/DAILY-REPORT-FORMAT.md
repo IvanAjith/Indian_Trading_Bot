@@ -1,0 +1,12 @@
+# Daily end-of-day report (agreed 1 Dec 2026)
+
+Give this to Ajith after every session (after he pastes the end-of-day summary and nightly note), in plain words:
+1. Result of the day and each alert in one line (what happened).
+2. Silent calls that reached a target: how it moved, why it worked, what was learned, why it stayed silent.
+3. Calls (alerted and silent) that lost or were squared off: why, with the cause.
+4. Alert-timing check: did a silent call win first and the alert came after the move?
+5. Missed calls (advisor/friend): cause, verified from the universe file, over-budget list and journal.
+6. Bot health (15-minute data, scan time, retries, errors).
+7. Recommendations, each labelled: bug/coverage fix (can be built on approval) or rule change (lab-test, decided at the weekly meeting, one per week).
+8. Running agenda for the weekly meeting.
+No code or rule changes during or right after a session without his approval. Save the day's analysis as a note on the journal-data branch (journal/notes/).
