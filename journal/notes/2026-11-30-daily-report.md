@@ -1,0 +1,10 @@
+# 30 Nov 2026 - daily report (in the agreed format)
+
+1. Result: +Rs 11,018 (+4.7%), 7 alerts (4 win / 3 loss): NIFTY 25800 +1,121 (T1 then cost stop), NIFTY 25750 +8,792 (T1, T2, T3), BEL +2,209 (T1 then cost stop), NIFTY 25950 +1,305 (square-off), KOTAKBANK -200, INFY -1,248, SBILIFE -960 (all square-off).
+2. Silent calls that reached a target: NIFTY 25800 (09:26, score 60.5, OI read flat): T1 09:30, peak +26%; BEL 415 (10:38, 60.4, volume ratio 0.36): all targets; CIPLA (11:54, 60.0, volume 0.31): T1 13:26; INFY 1180 (11:30, 60.7, volume 0.41, momentum 57): T1 14:18; LICI (13:25, 60.9, momentum 52): T1 14:51. Why they worked: aligned OI build-up, bullish market (NIFTY +1%), 15-minute trend agreeing. Learned: they stayed silent only because of the volume part (time of day) or flat OI/weak momentum; nothing else distinguished them.
+3. Losers and squared-offs: NIFTY 25950 (13:18) peaked +7.3% then dipped -17.6%, square-off; KOTAKBANK/INFY/SBILIFE alerts (14:05-14:43) peaked below +1% with 25-65 minutes left (late_entry + chased) - the stocks that reached T1 needed 18 min to 2h48m. Silent: LICHSGFIN, HINDUNILVR stopped; others flat. Learned: late entries have no time; direction was not the problem.
+4. Alert timing: BEL (silent winner 10:38, alert 12:04 chased) and INFY (silent winner 11:30, alert 14:31 after T1) alerted after the move. See pattern-alert-after-the-move.md.
+5. Missed calls: friend's INFY 1200 CE @33 (11:34, T1 ~14:20): tracked silently as INFY 1180 CE (see 2026-11-30 notes). Heads-up for it came at 12:55.
+6. Health: 15-minute data 183 ok / 24 failed; index regime readings 164; scan avg 53 s, slowest 137 s; retries 338.
+7. Recommendations: (a) lab-test VOLUME_TIME_ADJUST; (b) index heads-up band (index scores jump 60.5 -> 71.1, never 65-69.9); (c) fix rule-lab baseline that ignores repeat index alerts (replay said +Rs 922, real +11,018); (d) late-day stock alerts after 14:00 (0 of 3 reached T1).
+8. Agenda: see the running list in 2026-12-01-analysis.md and pattern-alert-after-the-move.md.
