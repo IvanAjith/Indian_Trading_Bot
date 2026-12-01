@@ -580,11 +580,17 @@ class AngelOneDataProvider:
             scored.append((oi * lot * spot, n))      # open interest value in rupees
         scored.sort(reverse=True)
 
-        top = [n for _, n in scored[:config.AUTO_UNIVERSE_MAX_STOCKS]]
-        stocks = list(dict.fromkeys(top + [s for s in curated_stocks if s in meta]))
+        core_n = getattr(config, "AUTO_UNIVERSE_CORE_STOCKS", config.AUTO_UNIVERSE_MAX_STOCKS)
+        top = [n for _, n in scored[:core_n]]
+        stocks = list(dict.fromkeys(top + [s for s in curated_stocks if s in meta]))     # core tier: scanned at full speed
+        extra = [n for _, n in scored[core_n:config.AUTO_UNIVERSE_MAX_STOCKS] if n not in stocks]
+        self._extra_syms = set(extra)                    # extra tier: the remaining F&O stocks (see get_snapshots)
+        self._extra_order = {n: i for i, n in enumerate(sorted(extra))}
+        stocks = stocks + sorted(extra)
         dropped = [s for s in curated_stocks if s not in meta]
         print(f"[angelone] auto-universe: {len(candidates)} F&O stocks found, scanning "
-              f"{len(stocks)} (top {config.AUTO_UNIVERSE_MAX_STOCKS} by open interest value + your curated list)."
+              f"{len(stocks)} (core: top {core_n} by open interest value + your curated list = {len(stocks) - len(extra)}; "
+              f"extra tier: {len(extra)} more F&O stocks, option chains checked in rotation)."
               + (f" Curated symbols with no live options, skipped: {dropped}" if dropped else ""))
         return [(s, True) for s in config.INDEX_UNIVERSE] + [(s, False) for s in stocks]
 
@@ -679,13 +685,38 @@ class AngelOneDataProvider:
         universe = self.get_universe()
         if len(universe) < 30:        # suspiciously small (pre-open quotes can be empty): rebuild at the first real scan
             self._universe_cache = None
+        extra = getattr(self, "_extra_syms", set())
         jobs = []
         for sym, is_index in universe:
+            if sym in extra:
+                continue
             try:
                 jobs.append(("NSE", self._find_equity_or_index_token(sym, is_index)["token"]))
             except Exception:
                 pass
-        self._prefetch_histories(jobs)
+        self._prefetch_histories(jobs)      # the core tier: the first scan waits for this, as before
+        self._start_extra_history_loader()  # the extra tier loads in the background and joins the scans when ready
+
+    def _start_extra_history_loader(self):
+        """Download the daily history of the extra-tier symbols in a background thread (scans never wait for it)."""
+        extra = getattr(self, "_extra_syms", set())
+        t0 = getattr(self, "_extra_thread", None)
+        if not extra or (t0 is not None and t0.is_alive()):
+            return
+        jobs = []
+        for sym in sorted(extra):
+            try:
+                jobs.append(("NSE", self._eq_index[sym]["token"]))
+            except Exception:
+                pass
+        if not jobs:
+            return
+        self._extra_thread = threading.Thread(target=self._prefetch_histories, args=(jobs,), daemon=True)
+        self._extra_thread.start()
+
+    def _history_ready(self, token) -> bool:
+        c = self._history_cache.get(("NSE", token))
+        return bool(c and time.time() - c[0] < self._history_cache_max_age)
 
     def get_snapshots(self, universe: list, chain_filter=None) -> list:
         """Fast path: builds snapshots for the whole universe using batched quote calls (~40 tokens per API call) instead of
@@ -701,11 +732,14 @@ class AngelOneDataProvider:
 
         spot_rows = self._market_data("NSE", [i["token"] for i in insts.values()])
 
+        extra = getattr(self, "_extra_syms", set())
         plan = []
         for sym, is_index in universe:
             inst = insts.get(sym)
             if not inst:
                 continue
+            if sym in extra and not self._history_ready(inst["token"]):
+                continue       # extra tier: its history is still loading in the background - it joins a later scan
             try:
                 row = spot_rows.get(str(inst["token"]))
                 if row and row.get("ltp"):
@@ -728,6 +762,8 @@ class AngelOneDataProvider:
             plan.append((sym, is_index, inst, spot, nearest, near, held))
 
         self._prefetch_histories([("NSE", inst["token"]) for _, _, inst, *_ in plan])
+        if extra:
+            self._start_extra_history_loader()      # after the core tier is loaded, so the two never compete for the candle limit
 
         def live_volume(inst):
             row_s = spot_rows.get(str(inst["token"])) or {}
@@ -748,6 +784,17 @@ class AngelOneDataProvider:
                     wanted.add(sym)
             except Exception:
                 wanted.add(sym)        # when in doubt, download it
+        # Extra tier: its option chains are downloaded in rotation (1/N of them per scan) so the scan time of the core tier does
+        # not grow. A symbol skipped this scan is left out of this scan's results completely (a chain-less score would be misleading).
+        deferred = set()
+        rot = max(int(getattr(config, "EXTRA_CHAIN_ROTATION", 1) or 1), 1)
+        self._scan_seq = getattr(self, "_scan_seq", 0) + 1
+        if extra and rot > 1:
+            held_syms = {h[0] for h in self.watch_contracts}
+            for sym in list(wanted):
+                if sym in extra and sym not in held_syms and (self._extra_order.get(sym, 0) + self._scan_seq) % rot != 0:
+                    deferred.add(sym)
+                    wanted.discard(sym)
         all_tokens = []
         for sym, is_index, inst, spot, nearest, near, held in plan:
             if sym in wanted:
@@ -758,6 +805,8 @@ class AngelOneDataProvider:
 
         snapshots = []
         for sym, is_index, inst, spot, nearest, near, held in plan:
+            if sym in deferred:
+                continue
             try:
                 history = self._with_live_today(
                     self._get_historical_daily("NSE", inst["token"]), spot)
