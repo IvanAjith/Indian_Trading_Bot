@@ -22,7 +22,11 @@ INDEX_UNIVERSE = ["NIFTY", "BANKNIFTY", "FINNIFTY"]
 # live options. Wider coverage = a longer scan cycle (each ~40 option contracts
 # cost one API call), so keep the number moderate.
 AUTO_UNIVERSE = True
-AUTO_UNIVERSE_MAX_STOCKS = 120   # was 80; ~120 F&O stocks exist, so this is effectively all of them (two-stage scans keep it fast)
+AUTO_UNIVERSE_CORE_STOCKS = 120  # core tier: the top 120 F&O stocks by open interest value (+ the curated list), scanned at full speed every scan
+AUTO_UNIVERSE_MAX_STOCKS = 250   # all F&O stocks (218 on 1 Dec 2026). The ones beyond the core (the "extra tier", e.g. GVT&D, missed on 1 Dec)
+                                 # are scanned too, but their option chains are downloaded in rotation (EXTRA_CHAIN_ROTATION) and their daily
+                                 # history loads in the background, so the core scan does not get slower.
+EXTRA_CHAIN_ROTATION = 3         # extra tier: each symbol's option chain is checked every 3rd scan (about every 3 minutes)
 
 # Implied volatility needs one extra API call per symbol (every 5 min). It is
 # currently a 10% score input that comes out the same for almost every symbol
