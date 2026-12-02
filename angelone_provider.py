@@ -695,7 +695,8 @@ class AngelOneDataProvider:
             except Exception:
                 pass
         self._prefetch_histories(jobs)      # the core tier: the first scan waits for this, as before
-        self._start_extra_history_loader()  # the extra tier loads in the background and joins the scans when ready
+        # (the extra tier's history is NOT loaded here: it starts after the first scan, so it never competes with the core
+        #  tier for Angel One's candle rate limit - on 2 Dec it doubled the first scan, 6.4 min instead of 3 min)
 
     def _start_extra_history_loader(self):
         """Download the daily history of the extra-tier symbols in a background thread (scans never wait for it)."""
@@ -762,8 +763,8 @@ class AngelOneDataProvider:
             plan.append((sym, is_index, inst, spot, nearest, near, held))
 
         self._prefetch_histories([("NSE", inst["token"]) for _, _, inst, *_ in plan])
-        if extra:
-            self._start_extra_history_loader()      # after the core tier is loaded, so the two never compete for the candle limit
+        if extra and getattr(self, "_scan_seq", 0) >= 1:
+            self._start_extra_history_loader()      # from the second scan on, so the first scan has the candle limit to itself
 
         def live_volume(inst):
             row_s = spot_rows.get(str(inst["token"])) or {}
