@@ -46,6 +46,7 @@ jobs:
       TB_TELEGRAM_TOKEN: ${{ secrets.TB_TELEGRAM_TOKEN }}
       TB_TELEGRAM_CHAT_ID: ${{ secrets.TB_TELEGRAM_CHAT_ID }}
       SESSION_END: ${{ github.event.inputs.session_end || vars.SESSION_END || '15:12' }}
+      SESSION_START: ${{ vars.SESSION_START || '09:00' }}
       ALREADY_ALERTED: ${{ github.event.inputs.already_alerted || '' }}
     steps:
       - name: Skip if today's session end time has already passed
@@ -53,7 +54,13 @@ jobs:
         shell: bash
         run: |
           now=$(date +%H:%M)
-          if [[ "$now" < "$SESSION_END" ]]; then
+          # Too-early guard (added 2 Dec 2026): GitHub's own schedule sometimes fires hours late, e.g. at 03:28 IST. That run used
+          # to start the bot, idle all night and hold the only session slot until GitHub's 6-hour cap, so the real 09:15 start waited
+          # until 09:26. Before SESSION_START nothing starts; the 09:15 and 09:25 timers start the real session.
+          if [[ "$now" < "$SESSION_START" ]]; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "It is $now IST, before the session start $SESSION_START - nothing to do (a stray early or delayed trigger)."
+          elif [[ "$now" < "$SESSION_END" ]]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
             echo "go=false" >> "$GITHUB_OUTPUT"
