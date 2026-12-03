@@ -17,3 +17,6 @@ Directions to analyse for the meeting (each with data and a recommendation, labe
 9. Position size and loss cap (worst-case Rs 4,000 per lot; capital peaks above Rs 1 lakh).
 10. No-trade conditions: choppy/range days, repeat index alerts, number of alerts per day.
 Goal: at least break-even every week, then profit; one rule change per week, only with approval.
+
+## Added 3 Dec (from Ajith): CE vs PE by market direction
+Bearish day: CE 0/3 (-23.3k), PE winning. See 2026-12-03-ce-vs-pe-bearish-day.md. Agenda item: market-direction gate.
