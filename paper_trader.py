@@ -13,6 +13,7 @@ you can review win-rate/drawdown after a few weeks of paper trading.
 """
 
 import csv
+import json
 import os
 import datetime as dt
 import time
@@ -142,6 +143,7 @@ class PaperTradingAccount:
         self.shadow_positions: list[PaperPosition] = []   # silent trades (never shown in /trades or the totals)
         self.on_fill = on_fill
         self.on_t1 = on_t1   # on_t1(position, price): called once when Target 1 is first reached
+        self.after_exit: dict = {}   # learning only: what the premium did AFTER a trade closed (see note_after_exit)
         self._ensure_log_header()
         self._ensure_results_header()
 
@@ -334,6 +336,70 @@ class PaperTradingAccount:
             return
         self._fill(pos, "MANUAL", pos.lots_remaining, price)
 
+    # ---- after-exit watcher (learning only: never changes a trade, alert or rule) -----------------
+    AFTER_EXIT_MAX = 60
+
+    def _watch_after_exit(self, pos, level: str, price: float):
+        """After a trade closes before the time exit, keep recording the premium until the time exit, so the
+        journal can answer 'how often does a stopped trade recover to T1 later the same day?'"""
+        try:
+            now = dt.datetime.now()
+            if level == "TIME" or now.strftime("%H:%M") >= config.FORCE_EXIT_TIME or len(self.after_exit) >= self.AFTER_EXIT_MAX:
+                return
+            key = (pos.symbol, pos.option_type, pos.strike, pos.expiry, pos.opened_at)
+            self.after_exit[key] = {
+                "date": now.date().isoformat(), "symbol": pos.symbol, "option_type": pos.option_type,
+                "strike": pos.strike, "expiry": pos.expiry, "alerted": not getattr(pos, "shadow", False),
+                "score": pos.score, "entry": pos.entry, "stoploss": pos.stoploss, "target1": pos.target1,
+                "target2": pos.target2, "t1_before_exit": pos.t1_price > 0,
+                "exit_level": level, "exit_clock": now.strftime("%H:%M:%S"), "exit_price": price,
+                "peak_after": price, "trough_after": price, "t1_after_clock": None, "t2_after_clock": None,
+                "last_price": price, "last_clock": now.strftime("%H:%M:%S"),
+                "path": [], "_last_ts": 0.0, "_done": False,
+            }
+        except Exception as exc:
+            print(f"[paper_trader] after-exit watch failed (not fatal): {exc}")
+
+    def after_exit_keys(self):
+        """(symbol, strike, option_type, expiry) of the contracts still being watched."""
+        return {(k[0], k[2], k[1], k[3]) for k, w in self.after_exit.items() if not w["_done"]}
+
+    def note_after_exit(self, symbol: str, option_type: str, strike: float, expiry, ltp: float):
+        now = dt.datetime.now()
+        clock = now.strftime("%H:%M:%S")
+        late = now.strftime("%H:%M") >= config.FORCE_EXIT_TIME
+        for k, w in self.after_exit.items():
+            if w["_done"] or (k[0], k[1], k[2], k[3]) != (symbol, option_type, strike, expiry):
+                continue
+            if late:
+                w["_done"] = True
+                continue
+            w["peak_after"] = max(w["peak_after"], ltp)
+            w["trough_after"] = min(w["trough_after"], ltp)
+            w["last_price"], w["last_clock"] = ltp, clock
+            if w["t1_after_clock"] is None and w["target1"] and ltp >= w["target1"]:
+                w["t1_after_clock"] = clock
+            if w["t2_after_clock"] is None and w["target2"] and ltp >= w["target2"]:
+                w["t2_after_clock"] = clock
+            if time.time() - w["_last_ts"] >= 60 and len(w["path"]) < 400:
+                w["path"].append([clock, round(float(ltp), 2)])
+                w["_last_ts"] = time.time()
+
+    def flush_after_exit(self, directory: str = None):
+        """Write the watchers to journal/after-exit-<date>.jsonl (overwritten each time; one line per trade)."""
+        if not self.after_exit:
+            return
+        try:
+            directory = directory or config.JOURNAL_DIR
+            os.makedirs(directory, exist_ok=True)
+            day = dt.date.today().isoformat()
+            with open(os.path.join(directory, f"after-exit-{day}.jsonl"), "w", encoding="utf-8") as fh:
+                for w in self.after_exit.values():
+                    row = {k: v for k, v in w.items() if not k.startswith("_")}
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except Exception as exc:
+            print(f"[paper_trader] after-exit file failed (not fatal): {exc}")
+
     def close_all(self, ltp_lookup, level: str = "TIME"):
         """Closes every still-open position at the latest known price.
         ltp_lookup(position) -> price or None. Used when a run/session ends
@@ -371,6 +437,7 @@ class PaperTradingAccount:
         if pos.status == "CLOSED":
             if not pos.shadow:
                 self._append_result(pos)
+            self._watch_after_exit(pos, level, price)
             try:
                 import journal
                 journal.record_trade(pos)

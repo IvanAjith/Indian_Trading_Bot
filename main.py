@@ -765,14 +765,20 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         quick["at"] = time.time()
         live = [p for p in account.open_positions + account.shadow_positions
                 if p.status != "CLOSED" and p.lots_remaining > 0]
-        if not live:
+        watched = account.after_exit_keys()     # closed trades still recorded for learning (never traded)
+        if not live and not watched:
             return
         try:
-            prices = provider.quick_prices({(p.symbol, p.strike, p.option_type, p.expiry) for p in live})
+            prices = provider.quick_prices({(p.symbol, p.strike, p.option_type, p.expiry) for p in live} | watched)
             for p in live:
                 ltp = prices.get((p.symbol, p.strike, p.option_type, p.expiry))
                 if ltp:
                     account.mark_to_market(p.symbol, p.option_type, p.strike, ltp)
+            for (sym, strike, otype, expiry) in watched:
+                ltp = prices.get((sym, strike, otype, expiry))
+                if ltp:
+                    account.note_after_exit(sym, otype, strike, expiry, ltp)
+            account.flush_after_exit()
         except Exception as exc:   # never let the fast check disturb the session
             print(f"[quick] price check failed (not fatal): {exc}")
 
@@ -862,6 +868,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 return leg.ltp if leg else None
             closed = account.close_all(_ltp)
             print(f"[monitor] session end - closed {closed} open paper position(s).")
+            account.flush_after_exit()
         if config.TELEGRAM_ENABLED:
             send_telegram_message(
                 "\U0001F51A <b>Session ended.</b>\n" + _summary_text() +
