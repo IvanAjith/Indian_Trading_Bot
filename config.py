@@ -358,6 +358,12 @@ BLOCK_AGAINST_DAY_MOVE_PCT = 0.5
 # (the lab candidate 'lift_nifty_gate' keeps measuring what the gate blocks). False = off.
 BLOCK_AGAINST_NIFTY = True
 
+# Release stamp (added 4 Dec 2026): written on every journal row so the weekly review can compare trades BEFORE and AFTER each set of changes.
+# Rows without a stamp are from before the stamps existed (26 Nov - 4 Dec). Change the tag whenever a weekly meeting changes a rule.
+RELEASE_TAG = "2026-12-07-nifty-gate"
+RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
+                 "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl).")
+
 # ---------------------------------------------------------------------------
 # Silent intraday INDEX regime test (added 27 Nov 2026) - NO alerts, journal and rule lab only
 # ---------------------------------------------------------------------------

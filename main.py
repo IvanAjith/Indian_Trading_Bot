@@ -12,6 +12,7 @@ Scheduler), NOT run inside this sandbox - it needs real network access to
 NSE or your broker, and market-hours awareness. See README.md.
 """
 
+import sectors
 import argparse
 import dataclasses
 import datetime as dt
@@ -561,6 +562,38 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             move = -move
         return move <= -limit
 
+    def _stamp_references(ctx: dict, symbol: str):
+        """NIFTY's move and the stock's SECTOR move (second reference, logged only) on a trade's context."""
+        try:
+            nifty_c = snap_by_symbol.get("NIFTY")
+            if nifty_c is not None and getattr(nifty_c, "prev_close", 0):
+                ctx["nifty_chg_pct"] = round((nifty_c.spot / nifty_c.prev_close - 1) * 100, 2)
+            if not _is_index_symbol(symbol):
+                ctx.update(sectors.sector_context(symbol, snap_by_symbol))
+        except Exception:
+            pass
+
+    def _log_blocked(r, reason: str):
+        """One line per (stock, reason) per day in journal/blocked-<date>.jsonl: what a gate stopped, with the references at that moment.
+        The silent paper trade (if one opens) carries the same 'blocked_by' tag, so the weekly review can show what the gate cost or saved."""
+        tag = (r.symbol, "blocked-log-" + reason, today.isoformat())
+        if tag in state["suppressed_logged"]:
+            return
+        state["suppressed_logged"].add(tag)
+        try:
+            row = {"date": today.isoformat(), "time": dt.datetime.now().strftime("%H:%M:%S"), "symbol": r.symbol,
+                   "side": "CE" if r.bias == "BULLISH" else "PE", "score": round(r.score, 1), "reason": reason,
+                   "release": getattr(config, "RELEASE_TAG", None)}
+            _stamp_references(row, r.symbol)
+            snap_b = snap_by_symbol.get(r.symbol)
+            if snap_b is not None and getattr(snap_b, "prev_close", 0):
+                row["spot_chg_pct"] = round((snap_b.spot / snap_b.prev_close - 1) * 100, 2)
+            os.makedirs(config.JOURNAL_DIR, exist_ok=True)
+            with open(os.path.join(config.JOURNAL_DIR, f"blocked-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except Exception as exc:
+            print(f"[monitor] blocked-signal log failed (not fatal): {exc}")
+
     def _against_nifty(r) -> bool:
         """True if a STOCK signal goes against NIFTY's direction today (strict: a call while NIFTY is below yesterday's close, a put while it is
         above). Indexes are not gated. If NIFTY's data is missing the signal passes."""
@@ -576,7 +609,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         cap = max_cost_per_lot()
         return bool(cap) and entry * lot_size > cap
 
-    def _track_silently(r):
+    def _track_silently(r, blocked_by: str = None):
         """A signal below ALERT_SCORE: no alert, no Telegram. Paper-trade it quietly (one per symbol per day, and
         only if the symbol has not alerted) so the journal and weekly review can compare the lower score band."""
         if not account or not config.SHADOW_TRACK_LOWER_BAND or r.score < config.MIN_SIGNAL_SCORE:
@@ -598,9 +631,9 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return
         idea_s.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_s.context["intraday"] = _intraday_context(r.symbol)
-        nifty_s = snap_by_symbol.get("NIFTY")
-        if nifty_s is not None and getattr(nifty_s, "prev_close", 0):
-            idea_s.context["nifty_chg_pct"] = round((nifty_s.spot / nifty_s.prev_close - 1) * 100, 2)
+        _stamp_references(idea_s.context, r.symbol)
+        if blocked_by:
+            idea_s.context["blocked_by"] = blocked_by
         if account.open_trade(idea_s, shadow=True) is not None:
             state["shadow_symbols"].add(r.symbol)
             state["silent_count"] += 1
@@ -630,6 +663,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         idea_c.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_c.context["intraday"] = _intraday_context(r.symbol)
         idea_c.context["why_shadow"] = "ATM contract over the per-lot budget"
+        _stamp_references(idea_c.context, r.symbol)
         if account.open_trade(idea_c, shadow=True) is not None:
             state["shadow_cheaper"].add(r.symbol)
             state["silent_count"] += 1
@@ -1094,7 +1128,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["suppressed_logged"].add(tag)
                         print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: it is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
                               f"(by more than {config.BLOCK_AGAINST_DAY_MOVE_PCT:g}%) - tracked silently.")
-                    _track_silently(r)
+                    _log_blocked(r, "against_day_move")
+                    _track_silently(r, blocked_by="against_day_move")
                     continue
                 if _against_nifty(r):
                     tag = (r.symbol, "against NIFTY", today.isoformat())
@@ -1102,7 +1137,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["suppressed_logged"].add(tag)
                         print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: NIFTY is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
                               f"- tracked silently.")
-                    _track_silently(r)
+                    _log_blocked(r, "nifty_strict")
+                    _track_silently(r, blocked_by="nifty_strict")
                     continue
                 if len(new_ideas) >= config.MAX_ALERTS_PER_SCAN:
                     continue                      # not lost: it alerts in a later scan if it still qualifies
@@ -1159,9 +1195,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     continue   # (a repeat call on the same contract after a LOSS is allowed - see _alert_block_reason)
                 idea.context["entry_clock"] = now.strftime("%H:%M")
                 idea.context["intraday"] = _intraday_context(idea.symbol)
-                nifty = snap_by_symbol.get("NIFTY")
-                if nifty is not None and getattr(nifty, "prev_close", 0):
-                    idea.context["nifty_chg_pct"] = round((nifty.spot / nifty.prev_close - 1) * 100, 2)
+                _stamp_references(idea.context, idea.symbol)
                 state["alerted_today"].add(key)
                 state["alerts_by_symbol"][idea.symbol] = state["alerts_by_symbol"].get(idea.symbol, 0) + 1
                 state["signaled_directions_today"].add((idea.symbol, idea.bias))

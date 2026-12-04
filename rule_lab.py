@@ -381,6 +381,11 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
+    try:
+        import change_review
+        L += change_review.markdown(rows)
+    except Exception as exc:
+        L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]
     for c in CANDIDATES:
         cmp_ = compare(today, c)

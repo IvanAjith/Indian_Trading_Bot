@@ -171,3 +171,9 @@ Where the data lives: `journal-data` branch → `journal/YYYY-MM-DD.md` (read), 
 
 ## 7. How to ask for a change
 "Build item 4.X from `FUTURE_PLAN.md`" - one item at a time, then run for several sessions before the next.
+
+
+## Release 2026-12-07-nifty-gate (on branch, NOT merged until all weekly decisions are made)
+- Every trade row is stamped `release`, `gates`, `nifty_chg_pct`, and the stock's SECTOR move (`sector`, `sector_chg_pct`, `sector_peers`, `sector_up_share`); sector is logged only, never used by a rule.
+- Gate-blocked signals go to `journal/blocked-<date>.jsonl` and their silent trades carry `blocked_by`.
+- `change_review.py` adds a release before/after table, what-the-gates-blocked table and a sector x NIFTY table to the weekly review and the nightly lab note.
