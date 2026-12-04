@@ -49,3 +49,13 @@ Logged 2026-12-04 (Friday, after the market). Everything below was discussed and
 6. Plan B on Rs 50,000: how many alerts could have been taken, actual capital-constrained P&L.
 7. Heads-ups: still information only; numbers with the gate.
 Merge note: all changes sit on branch claude/dazzling-lovelace-5cvomn and merge to main in ONE shot after the open decisions; the next trading session is Mon 7 Dec 09:15.
+
+## 8. Decision 4 (logged 2026-12-04): criteria for moving to real money - APPROVED
+Real money is planned for February or March 2027, not sooner. If the criteria are met earlier, the move can be brought forward with confidence. ALL must hold:
+1. At least 4 weeks and 80+ alerts under the live rules, counted from the 7 Dec 2026 release.
+2. Plan B positive in at least 3 of those 4 weeks, after an estimated charges figure.
+3. Win rate and Target-1 rate stay near the gated week (about 50% win, 40% T1), not only the profit.
+4. Biggest weekly drawdown no worse than -Rs 5,000 on Rs 50,000 of Plan B capital.
+5. Ajith can follow every alert and exit alert in real time for a full week.
+6. Start with 1 lot per trade, only money that can be lost; review after 2 weeks before adding size.
+The weekly review should add a one-line "real-money checklist: n of 6 met" at each meeting (item 5 is Ajith's own call).
