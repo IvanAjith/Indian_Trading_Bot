@@ -59,3 +59,6 @@ Real money is planned for February or March 2027, not sooner. If the criteria ar
 5. Ajith can follow every alert and exit alert in real time for a full week.
 6. Start with 1 lot per trade, only money that can be lost; review after 2 weeks before adding size.
 The weekly review should add a one-line "real-money checklist: n of 6 met" at each meeting (item 5 is Ajith's own call).
+
+## 9. Decision 5 (logged 2026-12-04): advisor-call ledger - SKIPPED for now
+No advisor-call list this period; revisit when wanted. The real-money checklist is now built into the weekly review and the nightly lab note (items 1-4 measured from 7 Dec 2026, items 5-6 are your own).
