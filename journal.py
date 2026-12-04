@@ -109,6 +109,7 @@ def facts(pos) -> dict:
         "score_parts": ctx.get("score_parts"), "rules_version": ctx.get("rules_version"),
         "intraday": ctx.get("intraday"), "trend_daily": ctx.get("trend_daily"),
         "path": list(getattr(pos, "path", []) or []),
+        "spot_path": list(getattr(pos, "spot_path", []) or []),
         "lots": pos.lots_total, "lot_size": pos.lot_size, "n_targets": pos.n_targets,
         "entry": entry, "cost_per_lot": round(entry * pos.lot_size, 2),
         "stoploss": None, "target1": pos.target1, "target2": pos.target2, "target3": pos.target3,
@@ -132,7 +133,16 @@ def facts(pos) -> dict:
         "worst_dip_pct": round((pos.trough_price / entry - 1) * 100, 1) if entry and pos.trough_price else None,
         "a_capital": a_cap, "a_returned": a_ret, "a_pnl": a_pnl,
         "b_capital": b_cap, "b_returned": b_ret, "b_pnl": b_pnl,
+        "est_charges_a": _charges(a_cap, a_ret, len(pos.fills)), "est_charges_b": _charges(b_cap, b_ret, 1),
     }
+
+
+def _charges(buy: float, sell: float, sell_orders: int):
+    try:
+        import charges
+        return charges.estimate(buy, sell, sell_orders)
+    except Exception:
+        return None
 
 
 def diagnose(f: dict, pos=None) -> dict:

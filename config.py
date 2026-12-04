@@ -379,6 +379,19 @@ DAY_LIMIT_A_CAPITAL, DAY_LIMIT_A_LOCK, DAY_LIMIT_A_LOSS = 100000, 5000, 8000    
 DAY_LIMIT_B_CAPITAL, DAY_LIMIT_B_LOCK, DAY_LIMIT_B_LOSS = 50000, 5000, 5000
 TRADING_DAYS_PER_MONTH = 21
 
+# ---- Charges estimate (LOGGING ONLY: adds est_charges / net P&L to the journal and the review; changes no trade) ----
+# Rough option-trade costs; check the rates against your broker's contract note and correct them here.
+CHARGES_BROKERAGE_PER_ORDER = 20.0      # flat Rs per order (buy and each sell order)
+CHARGES_STT_SELL_PCT = 0.10             # % of the premium on the sell side
+CHARGES_EXCHANGE_PCT = 0.0350           # % of premium turnover (buy + sell), NSE options
+CHARGES_SEBI_PCT = 0.0001               # % of turnover
+CHARGES_STAMP_BUY_PCT = 0.003           # % of the buy value
+CHARGES_GST_PCT = 18.0                  # % on brokerage + exchange + SEBI fees
+
+# Silent index-regime trades (decided 4 Dec 2026): keep logging the regime readings (journal/regime-<date>.jsonl) but do not open the
+# silent paper trades - that test has been losing (12 trades, 4 wins, about -21k over 4 days).
+REGIME_OPEN_TRADES = False
+
 RELEASE_TAG = "2026-12-07-nifty-gate"
 RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
                  "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl).")

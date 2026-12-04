@@ -16,7 +16,9 @@ def _st(rows):
     a = sum(r.get("a_pnl", 0) for r in rows)
     b = sum(r.get("b_pnl", 0) for r in rows)
     cap = sum(r.get("a_capital", 0) for r in rows)
-    return {"n": n, "win": 100 * wins / n, "t1": 100 * t1 / n, "a": a, "b": b,
+    ch = [r for r in rows if r.get("est_charges_b") is not None]
+    b_net = b - sum(r["est_charges_b"] for r in ch) if ch else None
+    return {"n": n, "win": 100 * wins / n, "t1": 100 * t1 / n, "a": a, "b": b, "b_net": b_net,
             "ret": (100 * a / cap) if cap else 0.0, "cap": cap / n if n else 0}
 
 
@@ -26,12 +28,13 @@ def _money(x):
 
 def _line(label, s):
     if not s:
-        return f"| {label} | 0 | - | - | - | - | - |"
-    return (f"| {label} | {s['n']} | {s['win']:.0f}% | {s['t1']:.0f}% | {_money(s['a'])} | {_money(s['b'])} | "
+        return f"| {label} | 0 | - | - | - | - | - | - |"
+    net = _money(s["b_net"]) if s.get("b_net") is not None else "n/a"
+    return (f"| {label} | {s['n']} | {s['win']:.0f}% | {s['t1']:.0f}% | {_money(s['a'])} | {_money(s['b'])} | {net} | "
             f"{s['ret']:+.1f}% |")
 
 
-_HEAD = ["| Group | Trades | Win % | T1 % | Plan A | Plan B | Return A |", "|---|---|---|---|---|---|---|"]
+_HEAD = ["| Group | Trades | Win % | T1 % | Plan A | Plan B | Plan B after est. charges | Return A |", "|---|---|---|---|---|---|---|---|"]
 
 
 def _agree(r):
@@ -70,7 +73,7 @@ def markdown(rows: list) -> list:
     for g in sorted({r["blocked_by"] for r in blocked}):
         L.append(_line(g, _st([r for r in blocked if r["blocked_by"] == g])))
     if not blocked:
-        L.append("| none yet | 0 | - | - | - | - | - |")
+        L.append("| none yet | 0 | - | - | - | - | - | - |")
     L.append("")
     stock = [r for r in rows if r.get("sector_chg_pct") is not None]
     L += ["### Second reference: SECTOR direction (logged only, not used by any rule)", "",
@@ -86,7 +89,7 @@ def markdown(rows: list) -> list:
     for k in sorted(cells):
         L.append(_line(k, _st(cells[k])))
     if not cells:
-        L.append("| no sector data yet | 0 | - | - | - | - | - |")
+        L.append("| no sector data yet | 0 | - | - | - | - | - | - |")
     L.append("")
     L.append("> Few trades per row early on: read as hints. Decide at the meeting whether sector earns a place beside NIFTY.")
     L.append("")
@@ -108,14 +111,14 @@ def real_money_checklist(rows: list) -> list:
         d = dt.date.fromisoformat(r["date"])
         weeks.setdefault((d - dt.timedelta(days=d.weekday())).isoformat(), []).append(r)
     s = _st(al) or {"n": 0, "win": 0.0, "t1": 0.0}
-    wk_b = {k: sum(r.get("b_pnl", 0) for r in v) for k, v in weeks.items()}
+    wk_b = {k: sum(r.get("b_pnl", 0) - (r.get("est_charges_b") or 0) for r in v) for k, v in weeks.items()}
     pos_weeks = sum(1 for v in wk_b.values() if v > 0)
     worst = min(wk_b.values()) if wk_b else 0.0
     checks = [
         (len(weeks) >= MIN_WEEKS and len(al) >= MIN_ALERTS,
          f"1. At least {MIN_WEEKS} weeks and {MIN_ALERTS}+ alerts since {REAL_MONEY_FROM}: {len(weeks)} week(s), {len(al)} alerts"),
         (len(weeks) >= MIN_WEEKS and pos_weeks >= 3,
-         f"2. Plan B positive in 3 of {MIN_WEEKS} weeks (before charges - no charges estimate yet): {pos_weeks} of {len(weeks)} week(s) positive"),
+         f"2. Plan B positive in 3 of {MIN_WEEKS} weeks (after estimated charges where logged): {pos_weeks} of {len(weeks)} week(s) positive"),
         (len(al) >= 20 and s["win"] >= GOOD_WIN and s["t1"] >= GOOD_T1,
          f"3. Win rate >= {GOOD_WIN:.0f}% and T1 rate >= {GOOD_T1:.0f}% (needs 20+ alerts): {s['win']:.0f}% win, {s['t1']:.0f}% T1"),
         (bool(weeks) and worst >= MAX_WEEK_DRAWDOWN_B,
@@ -129,3 +132,42 @@ def real_money_checklist(rows: list) -> list:
     L.append(f"\n**Criteria met: {sum(1 for ok, _ in checks if ok)} of 4 measured (+ 2 are your own).**")
     L.append("")
     return L
+
+
+def trailing_last_lot(journal_dir: str, day: str, rows_all: list = None, trails=(8.0, 12.0)) -> list:
+    """Replay only: for alerted trades that sold their last lot at the final target (T2 stocks / T3 indexes), the after-exit price path
+    shows what a TRAILING last lot would have done instead (sold when the premium falls `trail`% from its peak after the target,
+    or at the last price seen). Gain is per lot sold, in Rs, versus the fixed exit. Never changes a live exit."""
+    import json
+    import os
+    path = os.path.join(journal_dir or "", f"after-exit-{day}.jsonl")
+    L = ["## Trailing last-lot test (replay only; live exits unchanged)", ""]
+    if not journal_dir or not os.path.exists(path):
+        return L + ["- no after-exit data today", ""]
+    lots = {(r.get("date"), r.get("symbol"), r.get("option_type"), r.get("strike")): r.get("lot_size") for r in (rows_all or [])}
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        try:
+            x = json.loads(line)
+        except ValueError:
+            continue
+        if x.get("alerted") and x.get("exit_level") in ("T2", "T3") and x.get("path"):
+            rows.append(x)
+    if not rows:
+        return L + ["- no trade sold its last lot at the final target today", ""]
+    for tr in trails:
+        gain, shown = 0.0, []
+        for x in rows:
+            peak = x["exit_price"]
+            sold = x.get("last_price", x["exit_price"])
+            for _, p in x["path"]:
+                peak = max(peak, p)
+                if p <= peak * (1 - tr / 100.0):
+                    sold = p
+                    break
+            lot = x.get("lot_size") or lots.get((x.get("date"), x.get("symbol"), x.get("option_type"), x.get("strike"))) or 1
+            g = (sold - x["exit_price"]) * lot
+            gain += g
+            shown.append(f"{x['symbol']} {_money(g)}")
+        L.append(f"- Trail {tr:g}% from the peak: {len(rows)} trade(s), last lot would have made {_money(gain)} more/less than the fixed exit ({', '.join(shown[:6])}).")
+    return L + ["> Few trades: a hint only. Gains are for the one lot that would have trailed.", ""]

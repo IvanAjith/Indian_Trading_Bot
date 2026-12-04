@@ -501,8 +501,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 os.makedirs(config.JOURNAL_DIR, exist_ok=True)
                 with open(os.path.join(config.JOURNAL_DIR, f"regime-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-                if st_i == "NEUTRAL":
-                    continue
+                if st_i == "NEUTRAL" or not config.REGIME_OPEN_TRADES:
+                    continue                                   # readings are already logged above; the silent trades are switched off (4 Dec)
                 if config.NO_ALERTS_AFTER and dt.datetime.now().strftime("%H:%M") >= config.NO_ALERTS_AFTER:
                     continue
                 if any(p.symbol == idx and p.shadow and (p.context or {}).get("variant") == "index_regime" and p.status != "CLOSED"
@@ -1258,6 +1258,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         continue
                     leg = find_leg(snap, pos)
                     if leg:
+                        account.note_spot(pos, snap.spot)
                         account.mark_to_market(pos.symbol, pos.option_type, pos.strike, leg.ltp)
                 print(f"[paper] running summary: {account.summary()}")
 

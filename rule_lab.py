@@ -401,7 +401,7 @@ def daily_markdown(rows, day, journal_dir=None):
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:
         import change_review
-        L += change_review.markdown(rows) + change_review.real_money_checklist(rows)
+        L += change_review.markdown(rows) + change_review.real_money_checklist(rows) + change_review.trailing_last_lot(journal_dir, day, rows)
     except Exception as exc:
         L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]
