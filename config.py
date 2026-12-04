@@ -394,7 +394,9 @@ REGIME_OPEN_TRADES = False
 
 RELEASE_TAG = "2026-12-07-nifty-gate"
 RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
-                 "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl).")
+                 "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl); "
+                 "time-of-day tilt in shadow mode (TIME_TILT_LIVE=False); one-per-day profit/loss limit message (day_limits.py); spot-path and "
+                 "charges-estimate logging; silent index-regime trades off (readings still logged).")
 
 # ---------------------------------------------------------------------------
 # Silent intraday INDEX regime test (added 27 Nov 2026) - NO alerts, journal and rule lab only
