@@ -12,6 +12,8 @@ Scheduler), NOT run inside this sandbox - it needs real network access to
 NSE or your broker, and market-hours awareness. See README.md.
 """
 
+import sectors
+import day_limits
 import argparse
 import dataclasses
 import datetime as dt
@@ -499,8 +501,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 os.makedirs(config.JOURNAL_DIR, exist_ok=True)
                 with open(os.path.join(config.JOURNAL_DIR, f"regime-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-                if st_i == "NEUTRAL":
-                    continue
+                if st_i == "NEUTRAL" or not config.REGIME_OPEN_TRADES:
+                    continue                                   # readings are already logged above; the silent trades are switched off (4 Dec)
                 if config.NO_ALERTS_AFTER and dt.datetime.now().strftime("%H:%M") >= config.NO_ALERTS_AFTER:
                     continue
                 if any(p.symbol == idx and p.shadow and (p.context or {}).get("variant") == "index_regime" and p.status != "CLOSED"
@@ -561,11 +563,54 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             move = -move
         return move <= -limit
 
+    def _stamp_references(ctx: dict, symbol: str):
+        """NIFTY's move and the stock's SECTOR move (second reference, logged only) on a trade's context."""
+        try:
+            nifty_c = snap_by_symbol.get("NIFTY")
+            if nifty_c is not None and getattr(nifty_c, "prev_close", 0):
+                ctx["nifty_chg_pct"] = round((nifty_c.spot / nifty_c.prev_close - 1) * 100, 2)
+            if not _is_index_symbol(symbol):
+                ctx.update(sectors.sector_context(symbol, snap_by_symbol))
+        except Exception:
+            pass
+
+    def _log_blocked(r, reason: str):
+        """One line per (stock, reason) per day in journal/blocked-<date>.jsonl: what a gate stopped, with the references at that moment.
+        The silent paper trade (if one opens) carries the same 'blocked_by' tag, so the weekly review can show what the gate cost or saved."""
+        tag = (r.symbol, "blocked-log-" + reason, today.isoformat())
+        if tag in state["suppressed_logged"]:
+            return
+        state["suppressed_logged"].add(tag)
+        try:
+            row = {"date": today.isoformat(), "time": dt.datetime.now().strftime("%H:%M:%S"), "symbol": r.symbol,
+                   "side": "CE" if r.bias == "BULLISH" else "PE", "score": round(r.score, 1), "reason": reason,
+                   "release": getattr(config, "RELEASE_TAG", None)}
+            _stamp_references(row, r.symbol)
+            snap_b = snap_by_symbol.get(r.symbol)
+            if snap_b is not None and getattr(snap_b, "prev_close", 0):
+                row["spot_chg_pct"] = round((snap_b.spot / snap_b.prev_close - 1) * 100, 2)
+            os.makedirs(config.JOURNAL_DIR, exist_ok=True)
+            with open(os.path.join(config.JOURNAL_DIR, f"blocked-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except Exception as exc:
+            print(f"[monitor] blocked-signal log failed (not fatal): {exc}")
+
+    def _against_nifty(r) -> bool:
+        """True if a STOCK signal goes against NIFTY's direction today (strict: a call while NIFTY is below yesterday's close, a put while it is
+        above). Indexes are not gated. If NIFTY's data is missing the signal passes."""
+        if not getattr(config, "BLOCK_AGAINST_NIFTY", False) or _is_index_symbol(r.symbol):
+            return False
+        nifty_n = snap_by_symbol.get("NIFTY")
+        if nifty_n is None or not getattr(nifty_n, "prev_close", 0):
+            return False
+        move = nifty_n.spot / nifty_n.prev_close - 1
+        return move < 0 if r.bias == "BULLISH" else move > 0
+
     def _over_budget(entry: float, lot_size: int) -> bool:
         cap = max_cost_per_lot()
         return bool(cap) and entry * lot_size > cap
 
-    def _track_silently(r):
+    def _track_silently(r, blocked_by: str = None):
         """A signal below ALERT_SCORE: no alert, no Telegram. Paper-trade it quietly (one per symbol per day, and
         only if the symbol has not alerted) so the journal and weekly review can compare the lower score band."""
         if not account or not config.SHADOW_TRACK_LOWER_BAND or r.score < config.MIN_SIGNAL_SCORE:
@@ -587,14 +632,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return
         idea_s.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_s.context["intraday"] = _intraday_context(r.symbol)
-        nifty_s = snap_by_symbol.get("NIFTY")
-        if nifty_s is not None and getattr(nifty_s, "prev_close", 0):
-            idea_s.context["nifty_chg_pct"] = round((nifty_s.spot / nifty_s.prev_close - 1) * 100, 2)
+        _stamp_references(idea_s.context, r.symbol)
+        if blocked_by:
+            idea_s.context["blocked_by"] = blocked_by
         if account.open_trade(idea_s, shadow=True) is not None:
             state["shadow_symbols"].add(r.symbol)
             state["silent_count"] += 1
             print(f"[monitor] silent tracking: {r.symbol} {idea_s.option_type} (score {r.score:.1f}; "
-                  f"{'no alert sent (after the cutoff, or against the day' + chr(39) + 's move)' if r.score >= config.ALERT_SCORE else 'below ' + format(config.ALERT_SCORE, '.0f')})")
+                  f"{'no alert sent (after the cutoff, or against the day' + chr(39) + 's move or NIFTY)' if r.score >= config.ALERT_SCORE else 'below ' + format(config.ALERT_SCORE, '.0f')})")
 
     def _shadow_cheaper(r):
         """An over-budget signal: paper-trade it SILENTLY at the reasoned (cheaper) strike so the journal shows whether
@@ -619,6 +664,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         idea_c.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_c.context["intraday"] = _intraday_context(r.symbol)
         idea_c.context["why_shadow"] = "ATM contract over the per-lot budget"
+        _stamp_references(idea_c.context, r.symbol)
         if account.open_trade(idea_c, shadow=True) is not None:
             state["shadow_cheaper"].add(r.symbol)
             state["silent_count"] += 1
@@ -779,6 +825,10 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 if ltp:
                     account.note_after_exit(sym, otype, strike, expiry, ltp)
             account.flush_after_exit()
+            if config.TELEGRAM_ENABLED:
+                msg = day_limits.check(account, state)
+                if msg:
+                    send_telegram_message(msg)
         except Exception as exc:   # never let the fast check disturb the session
             print(f"[quick] price check failed (not fatal): {exc}")
 
@@ -1024,6 +1074,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     continue  # this stock/index already alerted today - no heads-up
                 if _against_day_move(r):
                     continue  # moving against this trade today - no heads-up either
+                if _against_nifty(r):
+                    continue  # a stock against NIFTY's direction today - no heads-up either
                 if previous_score is None or r.score <= previous_score:
                     continue  # flat, weakening, or no baseline yet - not worth alerting
                 if state["daily_cap_hit"] or (config.NO_ALERTS_AFTER
@@ -1081,7 +1133,17 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["suppressed_logged"].add(tag)
                         print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: it is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
                               f"(by more than {config.BLOCK_AGAINST_DAY_MOVE_PCT:g}%) - tracked silently.")
-                    _track_silently(r)
+                    _log_blocked(r, "against_day_move")
+                    _track_silently(r, blocked_by="against_day_move")
+                    continue
+                if _against_nifty(r):
+                    tag = (r.symbol, "against NIFTY", today.isoformat())
+                    if tag not in state["suppressed_logged"]:
+                        state["suppressed_logged"].add(tag)
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: NIFTY is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
+                              f"- tracked silently.")
+                    _log_blocked(r, "nifty_strict")
+                    _track_silently(r, blocked_by="nifty_strict")
                     continue
                 if len(new_ideas) >= config.MAX_ALERTS_PER_SCAN:
                     continue                      # not lost: it alerts in a later scan if it still qualifies
@@ -1138,9 +1200,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     continue   # (a repeat call on the same contract after a LOSS is allowed - see _alert_block_reason)
                 idea.context["entry_clock"] = now.strftime("%H:%M")
                 idea.context["intraday"] = _intraday_context(idea.symbol)
-                nifty = snap_by_symbol.get("NIFTY")
-                if nifty is not None and getattr(nifty, "prev_close", 0):
-                    idea.context["nifty_chg_pct"] = round((nifty.spot / nifty.prev_close - 1) * 100, 2)
+                _stamp_references(idea.context, idea.symbol)
                 state["alerted_today"].add(key)
                 state["alerts_by_symbol"][idea.symbol] = state["alerts_by_symbol"].get(idea.symbol, 0) + 1
                 state["signaled_directions_today"].add((idea.symbol, idea.bias))
@@ -1198,6 +1258,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         continue
                     leg = find_leg(snap, pos)
                     if leg:
+                        account.note_spot(pos, snap.spot)
                         account.mark_to_market(pos.symbol, pos.option_type, pos.strike, leg.ltp)
                 print(f"[paper] running summary: {account.summary()}")
 

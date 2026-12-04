@@ -317,6 +317,17 @@ CONTINUATION_MIN_MOVE_PCT = 2.0
 # ---------------------------------------------------------------------------
 # RULES_VERSION is stamped on every journal row, so the nightly rule lab knows which rules produced each score.
 # Change it ONLY when the live scoring rules change (after a weekly-meeting decision).
+# Time-of-day tilt (proposed 4 Dec 2026). SHADOW MODE until the weekly meeting turns TIME_TILT_LIVE on: the tilt is computed and logged
+# (parts['time_tilt']) but does not change any score. When live (see RULES_VERSION: bump it then): entries 10:00-11:59 reached Target 1 far more
+# often (53% silent / 80% alerted) than entries after 12:00 (12-29%). So the score gets +TIME_TILT_MORNING_BONUS in the morning window
+# and -TIME_TILT_LATE_PENALTY from TIME_TILT_LATE_FROM. 9:15-9:59 is neutral. ONE week of data (about 32 silent winners): the weekly
+# review and the lab (candidate lift_time_tilt) re-check it. Set both numbers to 0 to switch it off.
+TIME_TILT_LIVE = False
+TIME_TILT_MORNING_FROM, TIME_TILT_MORNING_UNTIL = "10:00", "12:00"
+TIME_TILT_MORNING_BONUS = 5.0
+TIME_TILT_LATE_FROM = "12:00"
+TIME_TILT_LATE_PENALTY = 5.0
+
 RULES_VERSION = "v2-2026-11-26"
 # Cap on silent paper trades per day (the lower 60-64.9 band adds trades; this keeps quote traffic bounded).
 SILENT_MAX_PER_DAY = 80
@@ -347,6 +358,45 @@ MAX_LOSS_PER_LOT = 4000
 # trend alone said "bearish"). The signal is still tracked silently for the journal and the rule lab; no heads-up is sent either.
 # None = off. Applies to stocks and indexes. The lab keeps comparing blocked against allowed trades, so it can be undone at a weekly meeting.
 BLOCK_AGAINST_DAY_MOVE_PCT = 0.5
+
+# ---------------------------------------------------------------------------
+# No STOCK alert against NIFTY's direction (added 4 Dec 2026, Ajith's one rule change for the week of 7 Dec)
+# ---------------------------------------------------------------------------
+# A stock call needs NIFTY flat or up today, a stock put needs NIFTY flat or down (vs yesterday's close). STRICT line: any move against the trade
+# blocks it (no flat zone: in the 26 Nov - 4 Dec journal a flat zone of 0.1-0.2% made the result much worse). Indexes are not gated (they ARE
+# the market). Blocked signals are still paper-traded silently, and no heads-up is sent. Evidence (in-sample, 7 days): alerts agreeing with NIFTY
+# 24, 13 wins, +Rs 34,679 (Plan A); against NIFTY 26, 7 wins, -Rs 62,574; held in both the early and the late half of the week. Review after 2 weeks
+# (the lab candidate 'lift_nifty_gate' keeps measuring what the gate blocks). False = off.
+BLOCK_AGAINST_NIFTY = True
+
+# Release stamp (added 4 Dec 2026): written on every journal row so the weekly review can compare trades BEFORE and AFTER each set of changes.
+# Rows without a stamp are from before the stamps existed (26 Nov - 4 Dec). Change the tag whenever a weekly meeting changes a rule.
+# ---- Daily profit / loss "heads-up" (MESSAGE ONLY: the bot keeps alerting and tracking so it keeps learning) ----
+# One Telegram note per day, the first time Plan A (on DAY_LIMIT_A_CAPITAL) or Plan B (on DAY_LIMIT_B_CAPITAL) reaches its
+# daily profit lock or loss limit. For real money you would stop and close; on paper nothing changes.
+DAY_LIMITS_ENABLED = True
+DAY_LIMIT_A_CAPITAL, DAY_LIMIT_A_LOCK, DAY_LIMIT_A_LOSS = 100000, 5000, 8000    # Rs1 lakh/month goal = about Rs4,760 a day
+DAY_LIMIT_B_CAPITAL, DAY_LIMIT_B_LOCK, DAY_LIMIT_B_LOSS = 50000, 5000, 5000
+TRADING_DAYS_PER_MONTH = 21
+
+# ---- Charges estimate (LOGGING ONLY: adds est_charges / net P&L to the journal and the review; changes no trade) ----
+# Rough option-trade costs; check the rates against your broker's contract note and correct them here.
+CHARGES_BROKERAGE_PER_ORDER = 20.0      # flat Rs per order (buy and each sell order)
+CHARGES_STT_SELL_PCT = 0.10             # % of the premium on the sell side
+CHARGES_EXCHANGE_PCT = 0.0350           # % of premium turnover (buy + sell), NSE options
+CHARGES_SEBI_PCT = 0.0001               # % of turnover
+CHARGES_STAMP_BUY_PCT = 0.003           # % of the buy value
+CHARGES_GST_PCT = 18.0                  # % on brokerage + exchange + SEBI fees
+
+# Silent index-regime trades (decided 4 Dec 2026): keep logging the regime readings (journal/regime-<date>.jsonl) but do not open the
+# silent paper trades - that test has been losing (12 trades, 4 wins, about -21k over 4 days).
+REGIME_OPEN_TRADES = False
+
+RELEASE_TAG = "2026-12-07-nifty-gate"
+RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
+                 "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl); "
+                 "time-of-day tilt in shadow mode (TIME_TILT_LIVE=False); one-per-day profit/loss limit message (day_limits.py); spot-path and "
+                 "charges-estimate logging; silent index-regime trades off (readings still logged).")
 
 # ---------------------------------------------------------------------------
 # Silent intraday INDEX regime test (added 27 Nov 2026) - NO alerts, journal and rule lab only

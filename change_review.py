@@ -1,0 +1,173 @@
+"""Before/after view of every release, for the weekly meeting.
+
+Rows carry a 'release' stamp (config.RELEASE_TAG at the time of the trade); rows without one are from before the
+first stamped release. 'blocked_by' marks silent trades a gate stopped; 'sector_chg_pct' is the second reference
+(logged only, never used to decide). Pure reporting: never changes a rule.
+"""
+import collections
+
+
+def _st(rows):
+    n = len(rows)
+    if not n:
+        return None
+    wins = sum(1 for r in rows if r.get("a_pnl", 0) > 0)
+    t1 = sum(1 for r in rows if r.get("t1_reached"))
+    a = sum(r.get("a_pnl", 0) for r in rows)
+    b = sum(r.get("b_pnl", 0) for r in rows)
+    cap = sum(r.get("a_capital", 0) for r in rows)
+    ch = [r for r in rows if r.get("est_charges_b") is not None]
+    b_net = b - sum(r["est_charges_b"] for r in ch) if ch else None
+    return {"n": n, "win": 100 * wins / n, "t1": 100 * t1 / n, "a": a, "b": b, "b_net": b_net,
+            "ret": (100 * a / cap) if cap else 0.0, "cap": cap / n if n else 0}
+
+
+def _money(x):
+    return f"{'+' if x > 0 else '-' if x < 0 else ''}₹{abs(x):,.0f}"
+
+
+def _line(label, s):
+    if not s:
+        return f"| {label} | 0 | - | - | - | - | - | - |"
+    net = _money(s["b_net"]) if s.get("b_net") is not None else "n/a"
+    return (f"| {label} | {s['n']} | {s['win']:.0f}% | {s['t1']:.0f}% | {_money(s['a'])} | {_money(s['b'])} | {net} | "
+            f"{s['ret']:+.1f}% |")
+
+
+_HEAD = ["| Group | Trades | Win % | T1 % | Plan A | Plan B | Plan B after est. charges | Return A |", "|---|---|---|---|---|---|---|---|"]
+
+
+def _agree(r):
+    """Did the stock's SECTOR move agree with the trade direction? None if unknown."""
+    c = r.get("sector_chg_pct")
+    if c is None:
+        return None
+    if c == 0:
+        return None
+    return (c > 0) == (r.get("option_type") == "CE")
+
+
+def _nifty_agree(r):
+    c = r.get("nifty_chg_pct")
+    if c is None or c == 0:
+        return None
+    return (c > 0) == (r.get("option_type") == "CE")
+
+
+def markdown(rows: list) -> list:
+    L = ["## Release before/after (what changed and how the trades moved)", ""]
+    if not rows:
+        return L + ["- no trades yet", ""]
+    by = collections.OrderedDict()
+    for r in sorted(rows, key=lambda r: r.get("date", "")):
+        by.setdefault(r.get("release") or "before 7 Dec release (no stamp)", []).append(r)
+    for alerted, title in ((True, "Alerted trades"), (False, "Silent trades")):
+        L += [f"### {title}, by release", ""] + _HEAD
+        for rel, rs in by.items():
+            sub = [r for r in rs if bool(r.get("alerted", True)) == alerted]
+            L.append(_line(rel, _st(sub)))
+        L.append("")
+    blocked = [r for r in rows if r.get("blocked_by")]
+    L += ["### What the gates blocked (silent paper trades that WOULD have been alerts)", "",
+          "If these win a lot, the gate costs money; if they lose, it saves money.", ""] + _HEAD
+    for g in sorted({r["blocked_by"] for r in blocked}):
+        L.append(_line(g, _st([r for r in blocked if r["blocked_by"] == g])))
+    if not blocked:
+        L.append("| none yet | 0 | - | - | - | - | - | - |")
+    L.append("")
+    stock = [r for r in rows if r.get("sector_chg_pct") is not None]
+    L += ["### Second reference: SECTOR direction (logged only, not used by any rule)", "",
+          "Alerted + gate-blocked trades, by whether the sector moved the same way as the trade, crossed with NIFTY.", ""] + _HEAD
+    cells = collections.defaultdict(list)
+    for r in stock:
+        if not (r.get("alerted", True) or r.get("blocked_by")):
+            continue
+        sa, na = _agree(r), _nifty_agree(r)
+        key = ("sector agrees" if sa else "sector against" if sa is False else "sector flat") + " / " + \
+              ("NIFTY agrees" if na else "NIFTY against" if na is False else "NIFTY flat")
+        cells[key].append(r)
+    for k in sorted(cells):
+        L.append(_line(k, _st(cells[k])))
+    if not cells:
+        L.append("| no sector data yet | 0 | - | - | - | - | - | - |")
+    L.append("")
+    L.append("> Few trades per row early on: read as hints. Decide at the meeting whether sector earns a place beside NIFTY.")
+    L.append("")
+    return L
+
+
+# ---- real-money checklist (decision 4, 4 Dec 2026) ---------------------------------------------------------------
+REAL_MONEY_FROM = "2026-12-07"      # the criteria count trades from this release on
+MIN_WEEKS, MIN_ALERTS = 4, 80
+GOOD_WIN, GOOD_T1 = 45.0, 35.0      # "near the gated week" (about 50% win, 40% T1) with a little room
+MAX_WEEK_DRAWDOWN_B = -5000.0       # Plan B, per week, on Rs 50,000
+
+
+def real_money_checklist(rows: list) -> list:
+    import datetime as dt
+    al = [r for r in rows if r.get("alerted", True) and (r.get("date") or "") >= REAL_MONEY_FROM and not r.get("manual")]
+    weeks = collections.OrderedDict()
+    for r in sorted(al, key=lambda r: r["date"]):
+        d = dt.date.fromisoformat(r["date"])
+        weeks.setdefault((d - dt.timedelta(days=d.weekday())).isoformat(), []).append(r)
+    s = _st(al) or {"n": 0, "win": 0.0, "t1": 0.0}
+    wk_b = {k: sum(r.get("b_pnl", 0) - (r.get("est_charges_b") or 0) for r in v) for k, v in weeks.items()}
+    pos_weeks = sum(1 for v in wk_b.values() if v > 0)
+    worst = min(wk_b.values()) if wk_b else 0.0
+    checks = [
+        (len(weeks) >= MIN_WEEKS and len(al) >= MIN_ALERTS,
+         f"1. At least {MIN_WEEKS} weeks and {MIN_ALERTS}+ alerts since {REAL_MONEY_FROM}: {len(weeks)} week(s), {len(al)} alerts"),
+        (len(weeks) >= MIN_WEEKS and pos_weeks >= 3,
+         f"2. Plan B positive in 3 of {MIN_WEEKS} weeks (after estimated charges where logged): {pos_weeks} of {len(weeks)} week(s) positive"),
+        (len(al) >= 20 and s["win"] >= GOOD_WIN and s["t1"] >= GOOD_T1,
+         f"3. Win rate >= {GOOD_WIN:.0f}% and T1 rate >= {GOOD_T1:.0f}% (needs 20+ alerts): {s['win']:.0f}% win, {s['t1']:.0f}% T1"),
+        (bool(weeks) and worst >= MAX_WEEK_DRAWDOWN_B,
+         f"4. Worst week for Plan B no worse than {_money(MAX_WEEK_DRAWDOWN_B)}: worst so far {_money(worst) if weeks else 'n/a'}"),
+    ]
+    L = ["## Real-money checklist (decision 4 - real money planned Feb/Mar 2027; this is only a progress check)", ""]
+    for ok, text in checks:
+        L.append(f"- {'✅' if ok else '⬜'} {text}")
+    L.append("- ⬜ 5. You followed every alert and exit alert in real time for a full week: your own call, not measured here")
+    L.append("- ⬜ 6. Start with 1 lot per trade; review after 2 weeks before adding size")
+    L.append(f"\n**Criteria met: {sum(1 for ok, _ in checks if ok)} of 4 measured (+ 2 are your own).**")
+    L.append("")
+    return L
+
+
+def trailing_last_lot(journal_dir: str, day: str, rows_all: list = None, trails=(8.0, 12.0)) -> list:
+    """Replay only: for alerted trades that sold their last lot at the final target (T2 stocks / T3 indexes), the after-exit price path
+    shows what a TRAILING last lot would have done instead (sold when the premium falls `trail`% from its peak after the target,
+    or at the last price seen). Gain is per lot sold, in Rs, versus the fixed exit. Never changes a live exit."""
+    import json
+    import os
+    path = os.path.join(journal_dir or "", f"after-exit-{day}.jsonl")
+    L = ["## Trailing last-lot test (replay only; live exits unchanged)", ""]
+    if not journal_dir or not os.path.exists(path):
+        return L + ["- no after-exit data today", ""]
+    lots = {(r.get("date"), r.get("symbol"), r.get("option_type"), r.get("strike")): r.get("lot_size") for r in (rows_all or [])}
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        try:
+            x = json.loads(line)
+        except ValueError:
+            continue
+        if x.get("alerted") and x.get("exit_level") in ("T2", "T3") and x.get("path"):
+            rows.append(x)
+    if not rows:
+        return L + ["- no trade sold its last lot at the final target today", ""]
+    for tr in trails:
+        gain, shown = 0.0, []
+        for x in rows:
+            peak = x["exit_price"]
+            sold = x.get("last_price", x["exit_price"])
+            for _, p in x["path"]:
+                peak = max(peak, p)
+                if p <= peak * (1 - tr / 100.0):
+                    sold = p
+                    break
+            lot = x.get("lot_size") or lots.get((x.get("date"), x.get("symbol"), x.get("option_type"), x.get("strike"))) or 1
+            g = (sold - x["exit_price"]) * lot
+            gain += g
+            shown.append(f"{x['symbol']} {_money(g)}")
+        L.append(f"- Trail {tr:g}% from the peak: {len(rows)} trade(s), last lot would have made {_money(gain)} more/less than the fixed exit ({', '.join(shown[:6])}).")
+    return L + ["> Few trades: a hint only. Gains are for the one lot that would have trailed.", ""]

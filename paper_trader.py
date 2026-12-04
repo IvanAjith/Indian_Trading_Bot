@@ -78,6 +78,8 @@ class PaperPosition:
     trough_price: float = 0.0    # lowest premium seen while open
     path: list = field(default_factory=list)   # [["HH:MM:SS", premium], ...] about once a minute while open (journal; lets the lab replay other targets/stops)
     path_last_ts: float = 0.0
+    spot_path: list = field(default_factory=list)   # [["HH:MM:SS", underlying price], ...] about once a minute while open (journal only)
+    spot_last_ts: float = 0.0
     t1_at: str = ""              # when Target 1 was first reached
     t1_price: float = 0.0        # price seen when Target 1 was first reached (for the "sell all at T1" comparison)
     peak_price: float = 0.0      # highest premium seen while the trade was open (to show what was given back)
@@ -273,6 +275,15 @@ class PaperTradingAccount:
         self.open_positions.append(pos)
         return pos
 
+    def note_spot(self, pos, spot: float):
+        """Record the underlying's price on an open trade (about once a minute) so the journal can later test stops based on the stock itself."""
+        try:
+            if spot and time.time() - pos.spot_last_ts >= 60 and len(pos.spot_path) < 450:
+                pos.spot_path.append([dt.datetime.now().strftime("%H:%M:%S"), round(float(spot), 2)])
+                pos.spot_last_ts = time.time()
+        except Exception:
+            pass
+
     def mark_to_market(self, symbol: str, option_type: str, strike: float, current_ltp: float):
         """Call this repeatedly (e.g. every 1-5 min during market hours) with
         fresh LTP for each open leg to book partial targets / stoploss / the
@@ -349,7 +360,7 @@ class PaperTradingAccount:
             key = (pos.symbol, pos.option_type, pos.strike, pos.expiry, pos.opened_at)
             self.after_exit[key] = {
                 "date": now.date().isoformat(), "symbol": pos.symbol, "option_type": pos.option_type,
-                "strike": pos.strike, "expiry": pos.expiry, "alerted": not getattr(pos, "shadow", False),
+                "strike": pos.strike, "expiry": pos.expiry, "alerted": not getattr(pos, "shadow", False), "lot_size": pos.lot_size,
                 "score": pos.score, "entry": pos.entry, "stoploss": pos.stoploss, "target1": pos.target1,
                 "target2": pos.target2, "t1_before_exit": pos.t1_price > 0,
                 "exit_level": level, "exit_clock": now.strftime("%H:%M:%S"), "exit_price": price,

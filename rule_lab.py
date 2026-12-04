@@ -42,6 +42,13 @@ def is_stock(r):
     return not r.get("is_index")
 
 
+def nifty_agrees(r):
+    """True unless this is a stock trade against NIFTY's move today (strict: a call needs NIFTY >= 0, a put <= 0; no data passes)."""
+    if not is_stock(r) or r.get("nifty_chg_pct") is None:
+        return True
+    return (r["nifty_chg_pct"] >= 0) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0)
+
+
 def moved_pct(r):
     chg = r.get("spot_chg_pct")
     if chg is None:
@@ -68,17 +75,22 @@ def stretched(r):
 
 
 def live_score(r):
-    """The score under the CURRENT live rules. Rows written before the rules changed are converted with the same adjustments."""
-    if r.get("rules_version") == config.RULES_VERSION:
-        return r.get("score") or 0.0
+    """The score under the CURRENT live rules. Rows written under older rules are converted with the same adjustments:
+    v1 rows (no version) get the OI/stretched/continuation adjustments; v1 and v2 rows get the time-of-day tilt (v3, 7 Dec)."""
+    ver = r.get("rules_version")
     s = r.get("score") or 0.0
-    if config.OI_DIRECTION_AWARE and oi_against(r):
-        s += screener.W_OI * (45.0 - screener.OI_SCORE_MAX)
-    st = stretched(r)
-    if st and is_stock(r):
-        s -= config.STRETCHED_RSI_PENALTY
-    if (not st and moved_pct(r) >= config.CONTINUATION_MIN_MOVE_PCT and oi_aligned(r)):
-        s += config.CONTINUATION_BONUS
+    if ver == config.RULES_VERSION:
+        return s
+    if ver != "v2-2026-11-26":
+        if config.OI_DIRECTION_AWARE and oi_against(r):
+            s += screener.W_OI * (45.0 - screener.OI_SCORE_MAX)
+        st = stretched(r)
+        if st and is_stock(r):
+            s -= config.STRETCHED_RSI_PENALTY
+        if (not st and moved_pct(r) >= config.CONTINUATION_MIN_MOVE_PCT and oi_aligned(r)):
+            s += config.CONTINUATION_BONUS
+    if config.TIME_TILT_LIVE and r.get("entry_clock"):
+        s += screener.time_tilt(r["entry_clock"])
     return s
 
 
@@ -100,7 +112,20 @@ def _vol_points(r):
     return min(100.0, max(0.0, (v - 1.0) * 60.0 + 40.0))
 
 
+def _clock(r):
+    return r.get("entry_clock") or "00:00"
+
+
 CANDIDATES = [
+    {"name": "morning_only_before_12", "proposed": "2026-12-04",
+     "desc": "no alert at 12:00 or later (silent tracking continues); the afternoon entries reached Target 1 only 12-29% of the time vs 53% for 10:00-11:00",
+     "delta": lambda r: 0.0, "gate": lambda r: _clock(r) < "12:00"},
+    {"name": "morning_window_10_11", "proposed": "2026-12-04",
+     "desc": "alerts only for entries 10:00-10:59 (the strongest hour so far; very few alerts, so a hint only)",
+     "delta": lambda r: 0.0, "gate": lambda r: "10:00" <= _clock(r) < "11:00"},
+    {"name": "time_tilt_5", "proposed": "2026-12-04",
+     "desc": "score +5 for entries 10:00-11:59 (more morning calls) and -5 from 12:00 (fewer afternoon calls); shadow-logged live (parts.time_tilt), replayed here",
+     "delta": lambda r: 0.0 if config.TIME_TILT_LIVE else screener.time_tilt(_clock(r)), "gate": lambda r: True},
     {"name": "rsi_cap_65", "proposed": "2026-11-26",
      "desc": "momentum earns no extra credit for RSI above 65 (calls) / below 35 (puts)",
      "delta": _rsi_cap, "gate": lambda r: True},
@@ -149,6 +174,9 @@ CANDIDATES = [
      "delta": lambda r: 0.0,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
                        ((r["nifty_chg_pct"] >= 0) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0))},
+    {"name": "lift_nifty_gate", "proposed": "2026-12-04",
+     "desc": "UNDO the live NIFTY-direction gate (4 Dec): shows what the gate blocks - positive 'better' here means the gate is costing money",
+     "delta": lambda r: 0.0, "gate": lambda r: True, "lifts_nifty_gate": True},
     {"name": "momentum_part_min_60", "proposed": "2026-11-27",
      "desc": "no alert unless the momentum part of the score is at least 60 (a thin daily trend cannot be carried over the line by volume alone); rows without score parts pass",
      "delta": lambda r: 0.0,
@@ -238,6 +266,8 @@ def _alert_set(rows, cand=None):
             continue
         if moved_pct(r) <= -(getattr(config, "BLOCK_AGAINST_DAY_MOVE_PCT", None) or 1e9):
             continue          # the live rule: no alert while the stock/index moves against the trade today
+        if getattr(config, "BLOCK_AGAINST_NIFTY", False) and not (cand and cand.get("lifts_nifty_gate")) and not nifty_agrees(r):
+            continue          # the live rule (4 Dec): no stock alert against NIFTY's direction today (strict)
         key = (r.get("date"), r.get("symbol"))
         if key not in picked or (r.get("entry_clock") or "") < (rows[picked[key]].get("entry_clock") or ""):
             picked[key] = i
@@ -369,6 +399,11 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
+    try:
+        import change_review
+        L += change_review.markdown(rows) + change_review.real_money_checklist(rows) + change_review.trailing_last_lot(journal_dir, day, rows)
+    except Exception as exc:
+        L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]
     for c in CANDIDATES:
         cmp_ = compare(today, c)

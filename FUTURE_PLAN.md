@@ -17,6 +17,7 @@ one at a time ("build item 4.2"). Keep one change per release, so results stay c
 | Entry alert | Score **70 or more** (`ALERT_SCORE`). Best score first, 2 per scan, no daily limit. |
 | Heads-up | Score **65 to 69.9**, rising, once per stock per day (`WATCHLIST_MIN_SCORE`). |
 | Silent tracking | Signals 65-69.9 are paper-traded silently and journaled (`SHADOW_TRACK_LOWER_BAND`). |
+| NIFTY direction (stocks) | **Live from Mon 7 Dec 2026 (the week's one rule change, approved at the 4 Dec meeting; `BLOCK_AGAINST_NIFTY`):** a stock call needs NIFTY flat or up today, a stock put needs NIFTY flat or down (vs yesterday's close), STRICT line - any move against blocks, no flat zone (a 0.1-0.2% flat zone made the replay much worse). Indexes are not gated. No heads-up either; blocked signals are tracked silently. Evidence (in-sample, 26 Nov-4 Dec): agreeing alerts 24, 13 wins, +Rs 34,679; against 26, 7 wins, -Rs 62,574; held in the early and the late half. Review after 2 weeks with the lab candidate `lift_nifty_gate` (what the gate blocks). |
 | Against the day's move | **Live since 27 Nov 2026 (this week's one rule change):** no alert and no heads-up when the stock/index is moving against the trade today by more than 0.5% (call while down, put while up, vs yesterday's close); tracked silently instead. Scoring unchanged (`RULES_VERSION` unchanged); the lab's live replay includes the gate. Review at the next weekly meeting: blocked vs allowed trades. |
 | Budget / loss cap | Skip a signal if **one lot costs more than ₹35,000** (`MAX_COST_PER_LOT`) **or its worst-case loss at the stoploss, including slippage, exceeds ₹4,000** (`MAX_LOSS_PER_LOT`; about ₹20,000 per lot at an 18% stop). Over the cap: cheaper strike by reasons, else skipped. (Loss cap added 27 Nov 2026: the advisor's risk per lot is ₹2,000-4,000.) |
 | Repeat alerts | **Stocks: one alert per stock per day** - no repeat, whether it ended in profit or loss. **Indexes** (NIFTY, BANKNIFTY, FINNIFTY) may repeat: the earlier call must be **closed**, **30 minutes** must have passed since it closed, the normal 70+ score is enough, and at most **3 alerts per index per day**; after a profit the new call must be at a **different strike** from all that day's profitable calls, after a loss the same strike is allowed. CE and PE. (Changed 26 Nov 2026 evening.) |
@@ -170,3 +171,11 @@ Where the data lives: `journal-data` branch → `journal/YYYY-MM-DD.md` (read), 
 
 ## 7. How to ask for a change
 "Build item 4.X from `FUTURE_PLAN.md`" - one item at a time, then run for several sessions before the next.
+
+
+## Release 2026-12-07-nifty-gate (on branch, NOT merged until all weekly decisions are made)
+- Every trade row is stamped `release`, `gates`, `nifty_chg_pct`, and the stock's SECTOR move (`sector`, `sector_chg_pct`, `sector_peers`, `sector_up_share`); sector is logged only, never used by a rule.
+- Gate-blocked signals go to `journal/blocked-<date>.jsonl` and their silent trades carry `blocked_by`.
+- `change_review.py` adds a release before/after table, what-the-gates-blocked table and a sector x NIFTY table to the weekly review and the nightly lab note.
+- Daily limit heads-up (message only, `day_limits.py`): one Telegram note per day when Plan A (on ₹1 lakh: lock +₹5,000 / loss -₹8,000) or Plan B (on ₹50,000: ±₹5,000) reaches its limit, with a month-end projection. Never changes a trade or rule; values in config.py (DAY_LIMIT_*).
+- Time-of-day tilt (+5 for 10:00-11:59, -5 from 12:00): SHADOW only (`TIME_TILT_LIVE=False`), logged in score_parts.time_tilt and replayed by the lab; revisit 11 Dec. Full decisions and the 11 Dec agenda: journal-data `notes/2026-12-04-DECISIONS-AND-FOLLOW-UP-11-DEC.md`.

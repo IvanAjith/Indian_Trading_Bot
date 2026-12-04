@@ -255,6 +255,11 @@ def render(week_rows, all_rows, period: str) -> str:
               ("; ".join(f"{k}: {n}" for k, n in counts.most_common(6)) or "No issues.")]
     except Exception as exc:   # the lab must never break the weekly review
         L += ["", f"(rule lab unavailable: {exc})"]
+    try:
+        import change_review
+        L += [""] + change_review.markdown(all_rows) + change_review.real_money_checklist(all_rows)
+    except Exception as exc:
+        L += ["", f"(release comparison unavailable: {exc})"]
     mw = missed_winners(all_rows)
     L += ["", "## Silent trades that reached Target 1 - the ones we did not alert (what to learn)", ""]
     if mw["won"]:
