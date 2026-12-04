@@ -561,6 +561,17 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             move = -move
         return move <= -limit
 
+    def _against_nifty(r) -> bool:
+        """True if a STOCK signal goes against NIFTY's direction today (strict: a call while NIFTY is below yesterday's close, a put while it is
+        above). Indexes are not gated. If NIFTY's data is missing the signal passes."""
+        if not getattr(config, "BLOCK_AGAINST_NIFTY", False) or _is_index_symbol(r.symbol):
+            return False
+        nifty_n = snap_by_symbol.get("NIFTY")
+        if nifty_n is None or not getattr(nifty_n, "prev_close", 0):
+            return False
+        move = nifty_n.spot / nifty_n.prev_close - 1
+        return move < 0 if r.bias == "BULLISH" else move > 0
+
     def _over_budget(entry: float, lot_size: int) -> bool:
         cap = max_cost_per_lot()
         return bool(cap) and entry * lot_size > cap
@@ -594,7 +605,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             state["shadow_symbols"].add(r.symbol)
             state["silent_count"] += 1
             print(f"[monitor] silent tracking: {r.symbol} {idea_s.option_type} (score {r.score:.1f}; "
-                  f"{'no alert sent (after the cutoff, or against the day' + chr(39) + 's move)' if r.score >= config.ALERT_SCORE else 'below ' + format(config.ALERT_SCORE, '.0f')})")
+                  f"{'no alert sent (after the cutoff, or against the day' + chr(39) + 's move or NIFTY)' if r.score >= config.ALERT_SCORE else 'below ' + format(config.ALERT_SCORE, '.0f')})")
 
     def _shadow_cheaper(r):
         """An over-budget signal: paper-trade it SILENTLY at the reasoned (cheaper) strike so the journal shows whether
@@ -1024,6 +1035,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     continue  # this stock/index already alerted today - no heads-up
                 if _against_day_move(r):
                     continue  # moving against this trade today - no heads-up either
+                if _against_nifty(r):
+                    continue  # a stock against NIFTY's direction today - no heads-up either
                 if previous_score is None or r.score <= previous_score:
                     continue  # flat, weakening, or no baseline yet - not worth alerting
                 if state["daily_cap_hit"] or (config.NO_ALERTS_AFTER
@@ -1081,6 +1094,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["suppressed_logged"].add(tag)
                         print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: it is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
                               f"(by more than {config.BLOCK_AGAINST_DAY_MOVE_PCT:g}%) - tracked silently.")
+                    _track_silently(r)
+                    continue
+                if _against_nifty(r):
+                    tag = (r.symbol, "against NIFTY", today.isoformat())
+                    if tag not in state["suppressed_logged"]:
+                        state["suppressed_logged"].add(tag)
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: NIFTY is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
+                              f"- tracked silently.")
                     _track_silently(r)
                     continue
                 if len(new_ideas) >= config.MAX_ALERTS_PER_SCAN:

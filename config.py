@@ -349,6 +349,16 @@ MAX_LOSS_PER_LOT = 4000
 BLOCK_AGAINST_DAY_MOVE_PCT = 0.5
 
 # ---------------------------------------------------------------------------
+# No STOCK alert against NIFTY's direction (added 4 Dec 2026, Ajith's one rule change for the week of 7 Dec)
+# ---------------------------------------------------------------------------
+# A stock call needs NIFTY flat or up today, a stock put needs NIFTY flat or down (vs yesterday's close). STRICT line: any move against the trade
+# blocks it (no flat zone: in the 26 Nov - 4 Dec journal a flat zone of 0.1-0.2% made the result much worse). Indexes are not gated (they ARE
+# the market). Blocked signals are still paper-traded silently, and no heads-up is sent. Evidence (in-sample, 7 days): alerts agreeing with NIFTY
+# 24, 13 wins, +Rs 34,679 (Plan A); against NIFTY 26, 7 wins, -Rs 62,574; held in both the early and the late half of the week. Review after 2 weeks
+# (the lab candidate 'lift_nifty_gate' keeps measuring what the gate blocks). False = off.
+BLOCK_AGAINST_NIFTY = True
+
+# ---------------------------------------------------------------------------
 # Silent intraday INDEX regime test (added 27 Nov 2026) - NO alerts, journal and rule lab only
 # ---------------------------------------------------------------------------
 # The bot's direction comes from the DAILY trend, so it cannot catch an intraday reversal (the advisor's NIFTY 25850 PE on 27 Nov, +20% by 11:21).

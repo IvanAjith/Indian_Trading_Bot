@@ -42,6 +42,13 @@ def is_stock(r):
     return not r.get("is_index")
 
 
+def nifty_agrees(r):
+    """True unless this is a stock trade against NIFTY's move today (strict: a call needs NIFTY >= 0, a put <= 0; no data passes)."""
+    if not is_stock(r) or r.get("nifty_chg_pct") is None:
+        return True
+    return (r["nifty_chg_pct"] >= 0) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0)
+
+
 def moved_pct(r):
     chg = r.get("spot_chg_pct")
     if chg is None:
@@ -149,6 +156,9 @@ CANDIDATES = [
      "delta": lambda r: 0.0,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
                        ((r["nifty_chg_pct"] >= 0) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0))},
+    {"name": "lift_nifty_gate", "proposed": "2026-12-04",
+     "desc": "UNDO the live NIFTY-direction gate (4 Dec): shows what the gate blocks - positive 'better' here means the gate is costing money",
+     "delta": lambda r: 0.0, "gate": lambda r: True, "lifts_nifty_gate": True},
     {"name": "momentum_part_min_60", "proposed": "2026-11-27",
      "desc": "no alert unless the momentum part of the score is at least 60 (a thin daily trend cannot be carried over the line by volume alone); rows without score parts pass",
      "delta": lambda r: 0.0,
@@ -238,6 +248,8 @@ def _alert_set(rows, cand=None):
             continue
         if moved_pct(r) <= -(getattr(config, "BLOCK_AGAINST_DAY_MOVE_PCT", None) or 1e9):
             continue          # the live rule: no alert while the stock/index moves against the trade today
+        if getattr(config, "BLOCK_AGAINST_NIFTY", False) and not (cand and cand.get("lifts_nifty_gate")) and not nifty_agrees(r):
+            continue          # the live rule (4 Dec): no stock alert against NIFTY's direction today (strict)
         key = (r.get("date"), r.get("symbol"))
         if key not in picked or (r.get("entry_clock") or "") < (rows[picked[key]].get("entry_clock") or ""):
             picked[key] = i
