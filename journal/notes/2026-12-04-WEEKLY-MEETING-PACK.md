@@ -80,7 +80,7 @@ Index alerts: n=  4 win=  4 T1=  3 A=   18558 B=    5186 | Stock alerts: n= 46 w
 | Back to cost / trailing stop after T1 | 4 | +12,513 |
 | Squared off without T1 (26 alerts, 7 small wins) | 26 | -29,975 |
 | Stopped out before T1 | 11 | -85,626 |
-The week is decided by 9 winners (+75k) against 11 stop-outs (-86k). Each stop-out costs the full ~4,000 per lot cap (about 6-9k on 2 lots). 36% of alerts reach T1 on 4 Dec, 28% over the week; the plan needs about 55% to break even (see geometry below).
+The week is decided by 9 winners (+75k) against 11 stop-outs (-86k). Each stop-out costs the full ~4,000 per lot cap (about 6-9k on 2 lots). 6 of 16 alerts reached T1 on 4 Dec (38%), 14 of 50 (28%) over the week; the plan needs about 55% to break even (see geometry below).
 Index alerts: 4 of 4 won (+18,558). Stock alerts: 46, 16 wins, -46,452. The stock alerts are the problem.
 
 ## 4. Silent calls: which worked, why under 70, can we lift them
@@ -95,7 +95,7 @@ Index alerts: 4 of 4 won (+18,558). Stock alerts: 46, 16 wins, -46,452. The stoc
 - Own day move with the trade: 1-2%: 10 alerts, 0 reached T1, -22,424; 3%+: 15 alerts, 4 wins, -33,572; 2-3%: 12 alerts, +1,305.
 - Entry 13:00-14:00: 11 alerts, 1 win, -31,174. 14:00-14:45: 11 alerts, +7,017.
 - Premium 10-25 per share: 9 alerts, -36,943; under 10: 13 alerts, +16,361. Cheaper 'reasoned' strikes: 16 alerts, +21,840; ATM: 30 alerts, -68,292.
-- Stop geometry does not explain it: replaying the real price paths with other stop/T1 pairs (1 lot, 30 Nov-4 Dec) none made the alerts profitable; the live pair (-18% / +15%) is among the best (alerts -17,132; T1 +10%/-12% -16,830; T1 +8% -28,118). The entry quality is the lever, not the stop and target values.
+- Stop geometry does not explain it: replaying the real price paths with other stop/T1 pairs (1 lot, 30 Nov-4 Dec) none of the 25 combinations made the 42 alerts with paths profitable (live -18% / +15%: -17,132; best alternative stop 8% / T1 20%: -8,223, still a loss). The entry quality is the lever, not the stop and target values.
 - Stops mostly work: 4 Dec after-exit log: 16 stop-outs watched, only 2 later reached T1 (both silent: HINDUNILVR CE, NIFTY CE), 0 of the 5 alert stop-outs. MAXHEALTH (3 Dec) was the exception, not the rule (one day of data).
 - After T2 the last lot is sold: on 4 Dec the premium went on to a further +1% to +18% above the T2 exit on 7 T2 exits (RBLBANK +18%, CUB +16%, PETRONET +12%, BANKBARODA +10%). A trailing last lot is worth testing.
 
