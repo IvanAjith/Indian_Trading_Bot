@@ -130,6 +130,15 @@ W_MOM, W_VOL, W_OI, W_IV = 0.40, 0.20, 0.30, 0.10
 OI_SCORE_UNKNOWN, OI_SCORE_MAX = 50.0, 80.0   # no option chain -> 50; the best case (long/short build-up) -> 80
 
 
+def time_tilt(clock: str) -> float:
+    """Score adjustment for the time of day (HH:MM): + in the morning window, - from the late cutoff, 0 otherwise."""
+    if config.TIME_TILT_MORNING_FROM <= clock < config.TIME_TILT_MORNING_UNTIL:
+        return float(config.TIME_TILT_MORNING_BONUS)
+    if clock >= config.TIME_TILT_LATE_FROM:
+        return -float(config.TIME_TILT_LATE_PENALTY)
+    return 0.0
+
+
 def needs_option_chain(snapshot: UnderlyingSnapshot, margin: float = 1.0) -> bool:
     """Two-stage scan, stage 1: can this symbol still reach WATCHLIST_MIN_SCORE once its option-chain (OI) part is known?
     `snapshot` has no option chain, so its score uses a neutral OI part (50). The real OI part is at most 80, which adds at most
@@ -193,6 +202,13 @@ def screen_symbol(snapshot: UnderlyingSnapshot) -> ScreenResult:
                 applied_bonus = float(config.CONTINUATION_BONUS)
                 trigger_reasons.append(f"strong {move:+.1f}% move today in this direction with agreeing open interest")
 
+    applied_tilt = 0.0
+    if bias in ("BULLISH", "BEARISH"):
+        import datetime as _dt
+        applied_tilt = time_tilt(_dt.datetime.now().strftime("%H:%M"))
+        if config.TIME_TILT_LIVE:
+            composite += applied_tilt
+
     notes = []
     if vol_ratio < config.MIN_VOLUME_SPIKE_RATIO:
         notes.append("volume unremarkable")
@@ -225,7 +241,7 @@ def screen_symbol(snapshot: UnderlyingSnapshot) -> ScreenResult:
         notes="; ".join(notes) if notes else "clean setup",
         trend=trend,
         parts={"mom": round(float(mom_score), 2), "vol": round(float(vol_score), 2), "oi": float(oi_score),
-               "iv": float(iv_score), "penalty": applied_penalty, "bonus": applied_bonus},
+               "iv": float(iv_score), "penalty": applied_penalty, "bonus": applied_bonus, "time_tilt": applied_tilt, "time_tilt_live": bool(config.TIME_TILT_LIVE)},
     )
 
 

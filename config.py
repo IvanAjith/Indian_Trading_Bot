@@ -317,6 +317,17 @@ CONTINUATION_MIN_MOVE_PCT = 2.0
 # ---------------------------------------------------------------------------
 # RULES_VERSION is stamped on every journal row, so the nightly rule lab knows which rules produced each score.
 # Change it ONLY when the live scoring rules change (after a weekly-meeting decision).
+# Time-of-day tilt (proposed 4 Dec 2026). SHADOW MODE until the weekly meeting turns TIME_TILT_LIVE on: the tilt is computed and logged
+# (parts['time_tilt']) but does not change any score. When live (see RULES_VERSION: bump it then): entries 10:00-11:59 reached Target 1 far more
+# often (53% silent / 80% alerted) than entries after 12:00 (12-29%). So the score gets +TIME_TILT_MORNING_BONUS in the morning window
+# and -TIME_TILT_LATE_PENALTY from TIME_TILT_LATE_FROM. 9:15-9:59 is neutral. ONE week of data (about 32 silent winners): the weekly
+# review and the lab (candidate lift_time_tilt) re-check it. Set both numbers to 0 to switch it off.
+TIME_TILT_LIVE = False
+TIME_TILT_MORNING_FROM, TIME_TILT_MORNING_UNTIL = "10:00", "12:00"
+TIME_TILT_MORNING_BONUS = 5.0
+TIME_TILT_LATE_FROM = "12:00"
+TIME_TILT_LATE_PENALTY = 5.0
+
 RULES_VERSION = "v2-2026-11-26"
 # Cap on silent paper trades per day (the lower 60-64.9 band adds trades; this keeps quote traffic bounded).
 SILENT_MAX_PER_DAY = 80

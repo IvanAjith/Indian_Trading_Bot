@@ -75,17 +75,22 @@ def stretched(r):
 
 
 def live_score(r):
-    """The score under the CURRENT live rules. Rows written before the rules changed are converted with the same adjustments."""
-    if r.get("rules_version") == config.RULES_VERSION:
-        return r.get("score") or 0.0
+    """The score under the CURRENT live rules. Rows written under older rules are converted with the same adjustments:
+    v1 rows (no version) get the OI/stretched/continuation adjustments; v1 and v2 rows get the time-of-day tilt (v3, 7 Dec)."""
+    ver = r.get("rules_version")
     s = r.get("score") or 0.0
-    if config.OI_DIRECTION_AWARE and oi_against(r):
-        s += screener.W_OI * (45.0 - screener.OI_SCORE_MAX)
-    st = stretched(r)
-    if st and is_stock(r):
-        s -= config.STRETCHED_RSI_PENALTY
-    if (not st and moved_pct(r) >= config.CONTINUATION_MIN_MOVE_PCT and oi_aligned(r)):
-        s += config.CONTINUATION_BONUS
+    if ver == config.RULES_VERSION:
+        return s
+    if ver != "v2-2026-11-26":
+        if config.OI_DIRECTION_AWARE and oi_against(r):
+            s += screener.W_OI * (45.0 - screener.OI_SCORE_MAX)
+        st = stretched(r)
+        if st and is_stock(r):
+            s -= config.STRETCHED_RSI_PENALTY
+        if (not st and moved_pct(r) >= config.CONTINUATION_MIN_MOVE_PCT and oi_aligned(r)):
+            s += config.CONTINUATION_BONUS
+    if config.TIME_TILT_LIVE and r.get("entry_clock"):
+        s += screener.time_tilt(r["entry_clock"])
     return s
 
 
@@ -119,9 +124,8 @@ CANDIDATES = [
      "desc": "alerts only for entries 10:00-10:59 (the strongest hour so far; very few alerts, so a hint only)",
      "delta": lambda r: 0.0, "gate": lambda r: "10:00" <= _clock(r) < "11:00"},
     {"name": "time_tilt_5", "proposed": "2026-12-04",
-     "desc": "score +5 for entries 10:00-11:59 (more morning calls, silent 65+ trades can qualify) and -5 from 12:00 (fewer afternoon calls)",
-     "delta": lambda r: 5.0 if "10:00" <= _clock(r) < "12:00" else (-5.0 if _clock(r) >= "12:00" else 0.0),
-     "gate": lambda r: True},
+     "desc": "score +5 for entries 10:00-11:59 (more morning calls) and -5 from 12:00 (fewer afternoon calls); shadow-logged live (parts.time_tilt), replayed here",
+     "delta": lambda r: 0.0 if config.TIME_TILT_LIVE else screener.time_tilt(_clock(r)), "gate": lambda r: True},
     {"name": "rsi_cap_65", "proposed": "2026-11-26",
      "desc": "momentum earns no extra credit for RSI above 65 (calls) / below 35 (puts)",
      "delta": _rsi_cap, "gate": lambda r: True},
