@@ -107,7 +107,21 @@ def _vol_points(r):
     return min(100.0, max(0.0, (v - 1.0) * 60.0 + 40.0))
 
 
+def _clock(r):
+    return r.get("entry_clock") or "00:00"
+
+
 CANDIDATES = [
+    {"name": "morning_only_before_12", "proposed": "2026-12-04",
+     "desc": "no alert at 12:00 or later (silent tracking continues); the afternoon entries reached Target 1 only 12-29% of the time vs 53% for 10:00-11:00",
+     "delta": lambda r: 0.0, "gate": lambda r: _clock(r) < "12:00"},
+    {"name": "morning_window_10_11", "proposed": "2026-12-04",
+     "desc": "alerts only for entries 10:00-10:59 (the strongest hour so far; very few alerts, so a hint only)",
+     "delta": lambda r: 0.0, "gate": lambda r: "10:00" <= _clock(r) < "11:00"},
+    {"name": "time_tilt_5", "proposed": "2026-12-04",
+     "desc": "score +5 for entries 10:00-11:59 (more morning calls, silent 65+ trades can qualify) and -5 from 12:00 (fewer afternoon calls)",
+     "delta": lambda r: 5.0 if "10:00" <= _clock(r) < "12:00" else (-5.0 if _clock(r) >= "12:00" else 0.0),
+     "gate": lambda r: True},
     {"name": "rsi_cap_65", "proposed": "2026-11-26",
      "desc": "momentum earns no extra credit for RSI above 65 (calls) / below 35 (puts)",
      "delta": _rsi_cap, "gate": lambda r: True},
