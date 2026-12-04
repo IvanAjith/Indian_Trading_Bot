@@ -91,3 +91,41 @@ def markdown(rows: list) -> list:
     L.append("> Few trades per row early on: read as hints. Decide at the meeting whether sector earns a place beside NIFTY.")
     L.append("")
     return L
+
+
+# ---- real-money checklist (decision 4, 4 Dec 2026) ---------------------------------------------------------------
+REAL_MONEY_FROM = "2026-12-07"      # the criteria count trades from this release on
+MIN_WEEKS, MIN_ALERTS = 4, 80
+GOOD_WIN, GOOD_T1 = 45.0, 35.0      # "near the gated week" (about 50% win, 40% T1) with a little room
+MAX_WEEK_DRAWDOWN_B = -5000.0       # Plan B, per week, on Rs 50,000
+
+
+def real_money_checklist(rows: list) -> list:
+    import datetime as dt
+    al = [r for r in rows if r.get("alerted", True) and (r.get("date") or "") >= REAL_MONEY_FROM and not r.get("manual")]
+    weeks = collections.OrderedDict()
+    for r in sorted(al, key=lambda r: r["date"]):
+        d = dt.date.fromisoformat(r["date"])
+        weeks.setdefault((d - dt.timedelta(days=d.weekday())).isoformat(), []).append(r)
+    s = _st(al) or {"n": 0, "win": 0.0, "t1": 0.0}
+    wk_b = {k: sum(r.get("b_pnl", 0) for r in v) for k, v in weeks.items()}
+    pos_weeks = sum(1 for v in wk_b.values() if v > 0)
+    worst = min(wk_b.values()) if wk_b else 0.0
+    checks = [
+        (len(weeks) >= MIN_WEEKS and len(al) >= MIN_ALERTS,
+         f"1. At least {MIN_WEEKS} weeks and {MIN_ALERTS}+ alerts since {REAL_MONEY_FROM}: {len(weeks)} week(s), {len(al)} alerts"),
+        (len(weeks) >= MIN_WEEKS and pos_weeks >= 3,
+         f"2. Plan B positive in 3 of {MIN_WEEKS} weeks (before charges - no charges estimate yet): {pos_weeks} of {len(weeks)} week(s) positive"),
+        (len(al) >= 20 and s["win"] >= GOOD_WIN and s["t1"] >= GOOD_T1,
+         f"3. Win rate >= {GOOD_WIN:.0f}% and T1 rate >= {GOOD_T1:.0f}% (needs 20+ alerts): {s['win']:.0f}% win, {s['t1']:.0f}% T1"),
+        (bool(weeks) and worst >= MAX_WEEK_DRAWDOWN_B,
+         f"4. Worst week for Plan B no worse than {_money(MAX_WEEK_DRAWDOWN_B)}: worst so far {_money(worst) if weeks else 'n/a'}"),
+    ]
+    L = ["## Real-money checklist (decision 4 - real money planned Feb/Mar 2027; this is only a progress check)", ""]
+    for ok, text in checks:
+        L.append(f"- {'✅' if ok else '⬜'} {text}")
+    L.append("- ⬜ 5. You followed every alert and exit alert in real time for a full week: your own call, not measured here")
+    L.append("- ⬜ 6. Start with 1 lot per trade; review after 2 weeks before adding size")
+    L.append(f"\n**Criteria met: {sum(1 for ok, _ in checks if ok)} of 4 measured (+ 2 are your own).**")
+    L.append("")
+    return L

@@ -257,7 +257,7 @@ def render(week_rows, all_rows, period: str) -> str:
         L += ["", f"(rule lab unavailable: {exc})"]
     try:
         import change_review
-        L += [""] + change_review.markdown(all_rows)
+        L += [""] + change_review.markdown(all_rows) + change_review.real_money_checklist(all_rows)
     except Exception as exc:
         L += ["", f"(release comparison unavailable: {exc})"]
     mw = missed_winners(all_rows)
