@@ -178,3 +178,4 @@ Where the data lives: `journal-data` branch → `journal/YYYY-MM-DD.md` (read), 
 - Gate-blocked signals go to `journal/blocked-<date>.jsonl` and their silent trades carry `blocked_by`.
 - `change_review.py` adds a release before/after table, what-the-gates-blocked table and a sector x NIFTY table to the weekly review and the nightly lab note.
 - Daily limit heads-up (message only, `day_limits.py`): one Telegram note per day when Plan A (on ₹1 lakh: lock +₹5,000 / loss -₹8,000) or Plan B (on ₹50,000: ±₹5,000) reaches its limit, with a month-end projection. Never changes a trade or rule; values in config.py (DAY_LIMIT_*).
+- Time-of-day tilt (+5 for 10:00-11:59, -5 from 12:00): SHADOW only (`TIME_TILT_LIVE=False`), logged in score_parts.time_tilt and replayed by the lab; revisit 11 Dec. Full decisions and the 11 Dec agenda: journal-data `notes/2026-12-04-DECISIONS-AND-FOLLOW-UP-11-DEC.md`.
