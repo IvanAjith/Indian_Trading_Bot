@@ -360,6 +360,14 @@ BLOCK_AGAINST_NIFTY = True
 
 # Release stamp (added 4 Dec 2026): written on every journal row so the weekly review can compare trades BEFORE and AFTER each set of changes.
 # Rows without a stamp are from before the stamps existed (26 Nov - 4 Dec). Change the tag whenever a weekly meeting changes a rule.
+# ---- Daily profit / loss "heads-up" (MESSAGE ONLY: the bot keeps alerting and tracking so it keeps learning) ----
+# One Telegram note per day, the first time Plan A (on DAY_LIMIT_A_CAPITAL) or Plan B (on DAY_LIMIT_B_CAPITAL) reaches its
+# daily profit lock or loss limit. For real money you would stop and close; on paper nothing changes.
+DAY_LIMITS_ENABLED = True
+DAY_LIMIT_A_CAPITAL, DAY_LIMIT_A_LOCK, DAY_LIMIT_A_LOSS = 100000, 5000, 8000    # Rs1 lakh/month goal = about Rs4,760 a day
+DAY_LIMIT_B_CAPITAL, DAY_LIMIT_B_LOCK, DAY_LIMIT_B_LOSS = 50000, 5000, 5000
+TRADING_DAYS_PER_MONTH = 21
+
 RELEASE_TAG = "2026-12-07-nifty-gate"
 RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
                  "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl).")

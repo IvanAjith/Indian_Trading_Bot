@@ -177,3 +177,4 @@ Where the data lives: `journal-data` branch → `journal/YYYY-MM-DD.md` (read), 
 - Every trade row is stamped `release`, `gates`, `nifty_chg_pct`, and the stock's SECTOR move (`sector`, `sector_chg_pct`, `sector_peers`, `sector_up_share`); sector is logged only, never used by a rule.
 - Gate-blocked signals go to `journal/blocked-<date>.jsonl` and their silent trades carry `blocked_by`.
 - `change_review.py` adds a release before/after table, what-the-gates-blocked table and a sector x NIFTY table to the weekly review and the nightly lab note.
+- Daily limit heads-up (message only, `day_limits.py`): one Telegram note per day when Plan A (on ₹1 lakh: lock +₹5,000 / loss -₹8,000) or Plan B (on ₹50,000: ±₹5,000) reaches its limit, with a month-end projection. Never changes a trade or rule; values in config.py (DAY_LIMIT_*).

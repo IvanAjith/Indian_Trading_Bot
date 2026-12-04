@@ -13,6 +13,7 @@ NSE or your broker, and market-hours awareness. See README.md.
 """
 
 import sectors
+import day_limits
 import argparse
 import dataclasses
 import datetime as dt
@@ -824,6 +825,10 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 if ltp:
                     account.note_after_exit(sym, otype, strike, expiry, ltp)
             account.flush_after_exit()
+            if config.TELEGRAM_ENABLED:
+                msg = day_limits.check(account, state)
+                if msg:
+                    send_telegram_message(msg)
         except Exception as exc:   # never let the fast check disturb the session
             print(f"[quick] price check failed (not fatal): {exc}")
 
