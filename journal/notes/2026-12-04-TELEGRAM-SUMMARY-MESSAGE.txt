@@ -1,0 +1,15 @@
+📋 <b>Weekly meeting - Fri 4 Dec 2026</b>
+
+✅ <b>Live from Mon 7 Dec (only change):</b> strict NIFTY gate for stock alerts. Call needs NIFTY up/flat, put needs NIFTY down/flat. Week replay: -₹14,894 → +₹36,597 (Plan A), win 40% → 54%.
+
+🕶 <b>Shadow only (logged, not live):</b> time-of-day tilt (+5 for 10-12, -5 after 12), sector reference. Judge on the NEW week at the 11 Dec meeting.
+
+ℹ️ <b>Information only:</b> heads-ups (65-69.9) are not traded. Daily profit/loss limit = one Telegram note per day (Plan A ₹1 lakh: +5,000/-8,000; Plan B ₹50,000: ±5,000).
+
+💰 <b>Capital:</b> Plan B on ₹50,000 took 22 of 24 alerts (+₹14,566 in replay; expect about +₹9,700). ₹1 lakh → ₹2 lakh a month is not supported by the data.
+
+🎯 <b>Real money:</b> planned Feb/Mar 2027. Needs 4+ weeks, 80+ alerts, Plan B positive 3 of 4 weeks after charges, win ~50%, worst week ≥ -₹5,000, start with 1 lot.
+
+🧪 <b>Backend added:</b> release stamp, blocked-signal log, spot-path log, charges estimate, trailing last-lot test, before/after review.
+
+📅 <b>Next:</b> merge before Mon 7 Dec 09:15, then 11 Dec follow-up.
