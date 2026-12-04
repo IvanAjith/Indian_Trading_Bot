@@ -62,3 +62,9 @@ The weekly review should add a one-line "real-money checklist: n of 6 met" at ea
 
 ## 9. Decision 5 (logged 2026-12-04): advisor-call ledger - SKIPPED for now
 No advisor-call list this period; revisit when wanted. The real-money checklist is now built into the weekly review and the nightly lab note (items 1-4 measured from 7 Dec 2026, items 5-6 are your own).
+
+## 10. Data-only items (logged 2026-12-04) - ALL FOUR APPROVED AND BUILT (backend only)
+1. Spot-path logging: `spot_path` (underlying price about once a minute while a trade is open) on every journal row.
+2. Trailing last-lot test: replay only, in the nightly lab note, from after-exit-*.jsonl (alerted trades whose last lot sold at the final target); trails 8% and 12%. First read, 4 Dec real data (4 trades): -4,352 (8%) and -5,211 (12%) vs the fixed exit - trailing did NOT beat the fixed exit that day.
+3. Charges estimate: `charges.py`, rates in config.py (CHARGES_*), fields est_charges_a / est_charges_b per trade; review shows Plan B after estimated charges and the real-money checklist uses the net figure. Rates are rough - correct from the broker contract note. Typical Plan B round trip about Rs 80.
+4. Silent index-regime trades switched off (REGIME_OPEN_TRADES=False); regime readings still logged to regime-<date>.jsonl. Nothing else about alerts changes.
