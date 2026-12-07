@@ -589,6 +589,18 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             snap_b = snap_by_symbol.get(r.symbol)
             if snap_b is not None and getattr(snap_b, "prev_close", 0):
                 row["spot_chg_pct"] = round((snap_b.spot / snap_b.prev_close - 1) * 100, 2)
+            # Would this signal really have become an alert? (so the review counts only real blocks)
+            row["already_alerted"] = bool(state["alerts_by_symbol"].get(r.symbol, 0))
+            row["already_silent"] = r.symbol in state["shadow_symbols"]
+            row["over_budget"] = None
+            try:
+                if snap_b is not None:
+                    idea_b = build_trade_idea(snap_b, r)
+                    row["over_budget"] = bool(idea_b and _over_budget(idea_b.entry, idea_b.lot_size))
+                    row["cost_per_lot"] = round(idea_b.entry * idea_b.lot_size, 2) if idea_b else None
+            except Exception:
+                pass
+            row["would_have_alerted"] = not (row["already_alerted"] or row["over_budget"])
             os.makedirs(config.JOURNAL_DIR, exist_ok=True)
             with open(os.path.join(config.JOURNAL_DIR, f"blocked-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
