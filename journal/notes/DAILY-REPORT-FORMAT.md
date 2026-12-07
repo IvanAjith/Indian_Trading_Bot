@@ -9,4 +9,5 @@ Give this to Ajith after every session (after he pastes the end-of-day summary a
 6. Bot health (15-minute data, scan time, retries, errors).
 7. Recommendations, each labelled: bug/coverage fix (can be built on approval) or rule change (lab-test, decided at the weekly meeting, one per week).
 8. Running agenda for the weekly meeting.
+9. Patterns learned (added 7 Dec): what winning trades, losing trades, silent winners and silent losers shared today, checked against the running PATTERN-LEDGER.md (new / replicated / single-day / contradicted), and how it helps the weekly meeting. Update the ledger each day.
 No code or rule changes during or right after a session without his approval. Save the day's analysis as a note on the journal-data branch (journal/notes/).
