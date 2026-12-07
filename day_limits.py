@@ -27,39 +27,42 @@ def _inr(x):
 
 
 def check(account, state: dict, today: str = None):
-    """Return the one Telegram message for today (HTML), or None. Marks state so it is never sent twice in a day."""
-    if not getattr(config, "DAY_LIMITS_ENABLED", False) or state.get("day_limit_sent") == (today or dt.date.today().isoformat()):
+    """Return the next Telegram message (HTML) or None. Each plan gets its OWN note, at most once a day, the first time it reaches its
+    profit lock or loss limit (so Plan B still gets its note if it reaches its limit after Plan A already sent one)."""
+    import datetime as _dt
+    if not getattr(config, "DAY_LIMITS_ENABLED", False):
         return None
-    t = day_totals(account, today)
-    hits = {}
-    for plan, cap, lock, loss in (("A", config.DAY_LIMIT_A_CAPITAL, config.DAY_LIMIT_A_LOCK, config.DAY_LIMIT_A_LOSS),
-                                  ("B", config.DAY_LIMIT_B_CAPITAL, config.DAY_LIMIT_B_LOCK, config.DAY_LIMIT_B_LOSS)):
-        if t[plan] >= lock:
-            hits[plan] = ("PROFIT", cap, lock, loss)
-        elif t[plan] <= -loss:
-            hits[plan] = ("LOSS", cap, lock, loss)
-    if not hits:
-        return None
-    state["day_limit_sent"] = today or dt.date.today().isoformat()
+    day = today or dt.date.today().isoformat()
+    sent = state.setdefault("day_limit_sent", {})
+    if not isinstance(sent, dict):
+        sent = state["day_limit_sent"] = {}
+    t = day_totals(account, day)
     days = config.TRADING_DAYS_PER_MONTH
-    lines = ["\U0001F4CA <b>DAILY LIMIT REACHED</b>", "<i>Information only - the bot keeps running and learning.</i>", ""]
+    cfg = {"A": (config.DAY_LIMIT_A_CAPITAL, config.DAY_LIMIT_A_LOCK, config.DAY_LIMIT_A_LOSS, "Plan A (full plan)"),
+           "B": (config.DAY_LIMIT_B_CAPITAL, config.DAY_LIMIT_B_LOCK, config.DAY_LIMIT_B_LOSS, "Plan B (1 lot, sell at Target 1)")}
     for plan in ("A", "B"):
-        cap = config.DAY_LIMIT_A_CAPITAL if plan == "A" else config.DAY_LIMIT_B_CAPITAL
-        lock = config.DAY_LIMIT_A_LOCK if plan == "A" else config.DAY_LIMIT_B_LOCK
-        loss = config.DAY_LIMIT_A_LOSS if plan == "A" else config.DAY_LIMIT_B_LOSS
-        name = "Plan A (full plan)" if plan == "A" else "Plan B (1 lot, sell at Target 1)"
+        cap, lock, loss, name = cfg[plan]
+        if sent.get(plan) == day:
+            continue
         pnl = t[plan]
-        if plan in hits:
-            kind = hits[plan][0]
-            icon = "\U0001F7E2" if kind == "PROFIT" else "\U0001F534"
-            head = (f"{icon} <b>{name} on ₹{cap:,.0f}: MAX {kind} for the day reached</b>")
-            todo = ("Real money: <b>book the profit and exit all open trades now.</b>" if kind == "PROFIT"
-                    else "Real money: <b>exit all open trades and stop for the day.</b>")
+        if pnl >= lock:
+            kind = "PROFIT"
+        elif pnl <= -loss:
+            kind = "LOSS"
         else:
-            head = f"⚪ <b>{name} on ₹{cap:,.0f}</b>: limit not reached"
-            todo = f"(limit: lock {_inr(lock)} / loss {_inr(-loss)})"
-        lines += [head, f"Today: <b>{_inr(pnl)}</b> ({100 * pnl / cap:+.1f}% of capital)", todo,
-                  f"If every day looked like today: about <b>{_inr(pnl * days)}</b> by month end ({days} trading days, "
-                  f"before charges)", ""]
-    lines.append(f"<i>Based on {t['n']} alerted trades today; open trades valued at their last price.</i>")
-    return "\n".join(lines)
+            continue
+        sent[plan] = day
+        icon = "\U0001F7E2" if kind == "PROFIT" else "\U0001F534"
+        todo = ("Real money: <b>book the profit and exit all open trades now.</b>" if kind == "PROFIT"
+                else "Real money: <b>exit all open trades and stop for the day.</b>")
+        other = "B" if plan == "A" else "A"
+        o_cap, o_lock, o_loss, o_name = cfg[other]
+        o_state = "limit already reached earlier today" if sent.get(other) == day else f"limit not reached (lock {_inr(o_lock)} / loss {_inr(-o_loss)})"
+        lines = [f"\U0001F4CA <b>{name.upper()} - MAX {kind} FOR THE DAY REACHED</b>",
+                 f"{icon} Booked at <b>{_dt.datetime.now().strftime('%H:%M')}</b> - {todo}", "",
+                 f"{name} on ₹{cap:,.0f}: today <b>{_inr(pnl)}</b> ({100 * pnl / cap:+.1f}% of capital)",
+                 f"If every day looked like today: about <b>{_inr(pnl * days)}</b> by month end ({days} trading days, before charges)", "",
+                 f"{o_name}: today {_inr(t[other])}, {o_state}", "",
+                 f"<i>Information only - the bot keeps running and learning. Based on {t['n']} alerted trades today; open trades valued at their last price.</i>"]
+        return "\n".join(lines)
+    return None
