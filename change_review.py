@@ -54,6 +54,17 @@ def _nifty_agree(r):
     return (c > 0) == (r.get("option_type") == "CE")
 
 
+def dte(r):
+    """Days to expiry of a journal row (the stored value, or worked out from the expiry text for older rows)."""
+    import datetime as dt
+    if r.get("dte") is not None:
+        return r["dte"]
+    try:
+        return (dt.datetime.strptime(str(r.get("expiry")), "%d%b%Y").date() - dt.date.fromisoformat(r["date"])).days
+    except Exception:
+        return None
+
+
 def markdown(rows: list) -> list:
     L = ["## Release before/after (what changed and how the trades moved)", ""]
     if not rows:
@@ -90,6 +101,15 @@ def markdown(rows: list) -> list:
         L.append(_line(k, _st(cells[k])))
     if not cells:
         L.append("| no sector data yet | 0 | - | - | - | - | - | - |")
+    L.append("")
+    L += ["### Expiry-day (0 days to expiry) trades vs the rest", "",
+          "Same-day-expiry options swing very fast and are hard to follow live; shown separately so they do not hide the normal picture.", ""] + _HEAD
+    for label, fn in (("expiry day (0 DTE)", lambda r: dte(r) == 0), ("1-3 days to expiry", lambda r: dte(r) is not None and 1 <= dte(r) <= 3),
+                      ("4+ days to expiry", lambda r: dte(r) is not None and dte(r) >= 4)):
+        for alerted, tag in ((True, "alerted"), (False, "silent")):
+            sub = [r for r in rows if fn(r) and bool(r.get("alerted", True)) == alerted]
+            if sub:
+                L.append(_line(f"{label}, {tag}", _st(sub)))
     L.append("")
     L.append("> Few trades per row early on: read as hints. Decide at the meeting whether sector earns a place beside NIFTY.")
     L.append("")
