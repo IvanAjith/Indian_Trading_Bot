@@ -21,3 +21,12 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 1. Rank: REPLICATED patterns are candidates for the one live change; SINGLE-DAY patterns stay in shadow until a second day/week confirms.
 2. Combine only what has been replayed together (time tilt only helped together with the NIFTY gate).
 3. Each pattern carries its money effect (Plan A/B per trade, week, month) from the lab replay, flagged in-sample or out-of-sample.
+
+## Update 8 Dec 2026 (222 trades)
+- Morning vs afternoon: before 12:00 46% (54/118), after 12:00 18% (19/104) overall; alerted before 12:00 59% (A +24k) vs after 12:00 20% (A -24k). Still holds in aggregate.
+- Time tilt window (+5 for 10:00-11:59): CONTRADICTED on 8 Dec (-1,026 vs live +15,541). On 7-8 Dec the strong window is 09:15-10:20 (16/19 T1), the weak one 10:20-12:00 (6/21).
+- Early-window silent calls: 7-8 Dec 85% T1 (11/13 with NIFTY agreeing); week 1 only 45% (9/20) - TRENDING-DAY DEPENDENT, not a rule yet.
+- Alert timing: silent early calls beat later alerts on both 7 and 8 Dec - REPLICATED; the score takes until 10:25+ to reach 70.
+- Sector agrees: REVERSED on 8 Dec (against 8/9 T1, agree 7/22) - no consistent effect; downgrade to NO EDGE unless it reappears.
+- NIFTY gate scoreboard (out-of-sample, 7-8 Dec): blocked real winners +8,272 (ADANIPOWER PE), saved ~0; flat-zone evidence strengthened.
+- Expiry-day NIFTY options: premium moves are real but extremely fast and noisy; 8 Dec both NIFTY alerts +6,646 on paper, not followable live.
