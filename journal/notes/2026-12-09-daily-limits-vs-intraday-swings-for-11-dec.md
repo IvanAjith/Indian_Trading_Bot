@@ -1,0 +1,10 @@
+# Daily limits vs intraday swings - for the 11 Dec meeting (written 9 Dec)
+Question (user): on 9 Dec the day hit the loss limit first, later reached about +Rs 7,000, then fell back. Would a wider loss limit plus a profit lock do better?
+
+Data: 7 trading days with price paths (30 Nov - 9 Dec), gated replay alerts, mark-to-market curves. Plan A mid-trade values are approximate. In-sample, 7 days.
+- 9 Dec Plan B: low -5,819 at 10:29, high +5,762 at 12:26, final -5,367. Plan A: loss limit crossed first, then +10.9k at 10:41, final -13.6k.
+- Plan B, lock +5,000 with loss limit counted on open marks: loss 3,000 -> +8.9k; 5,000 -> +13.2k; 7,500 or wider -> +24.2k. Almost all of the difference is 9 Dec (one day).
+- Counting the loss limit only on CLOSED trades gives +24.2k for Plan B at any limit 3,000-7,500, worst day -5,689; Plan A +51.4k, worst day +5,008. The early dip was open trades that later reached T1 (KPITTECH, ETERNAL, TATAELXSI).
+- Days that dipped below -4,000: 4 Dec and 9 Dec recovered to +5,000; 3 Dec did not. 3 of 7 days.
+- Giveback rules (exit after giving back 40-50% of the peak): +15.5k to +18.9k, lower than a fixed lock.
+Trade-offs: a wider or realized-only loss limit lets open losers run, so one bad day can be bigger (worst case = closed losses + open trades at their stops, about Rs 8,000 on Plan B). Fixed lock banks profit but stops a day that could run. Decision for 11 Dec.
