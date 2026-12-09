@@ -117,6 +117,12 @@ def _clock(r):
 
 
 CANDIDATES = [
+    {"name": "no_alert_after_13", "proposed": "2026-12-09",
+     "desc": "no alert at 13:00 or later (silent tracking continues): alerts after 13:00 so far reached T1 3 of 25 times",
+     "delta": lambda r: 0.0, "gate": lambda r: _clock(r) < "13:00"},
+    {"name": "no_alert_after_14", "proposed": "2026-12-09",
+     "desc": "no alert at 14:00 or later (silent tracking continues)",
+     "delta": lambda r: 0.0, "gate": lambda r: _clock(r) < "14:00"},
     {"name": "morning_only_before_12", "proposed": "2026-12-04",
      "desc": "no alert at 12:00 or later (silent tracking continues); the afternoon entries reached Target 1 only 12-29% of the time vs 53% for 10:00-11:00",
      "delta": lambda r: 0.0, "gate": lambda r: _clock(r) < "12:00"},
