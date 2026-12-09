@@ -117,6 +117,7 @@ def facts(pos) -> dict:
         "rsi": ctx.get("rsi"), "volume_ratio": ctx.get("volume_ratio"), "oi_signal": ctx.get("oi_signal"),
         "spot_chg_pct": ctx.get("spot_chg_pct"), "nifty_chg_pct": ctx.get("nifty_chg_pct"),
         "release": getattr(config, "RELEASE_TAG", None), "gates": active_gates(),
+        "dte": _days_to_expiry(pos.expiry, (opened or dt.datetime.now()).date()),
         "blocked_by": ctx.get("blocked_by"),
         "sector": ctx.get("sector"), "sector_chg_pct": ctx.get("sector_chg_pct"),
         "sector_peers": ctx.get("sector_peers"), "sector_up_share": ctx.get("sector_up_share"),
@@ -135,6 +136,14 @@ def facts(pos) -> dict:
         "b_capital": b_cap, "b_returned": b_ret, "b_pnl": b_pnl,
         "est_charges_a": _charges(a_cap, a_ret, len(pos.fills)), "est_charges_b": _charges(b_cap, b_ret, 1),
     }
+
+
+def _days_to_expiry(expiry, day):
+    """Calendar days from the trade date to the contract's expiry (0 = expiry day); None if the expiry text is unreadable."""
+    try:
+        return (dt.datetime.strptime(str(expiry), "%d%b%Y").date() - day).days
+    except Exception:
+        return None
 
 
 def _charges(buy: float, sell: float, sell_orders: int):
