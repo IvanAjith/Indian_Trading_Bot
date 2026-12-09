@@ -172,6 +172,22 @@ def format_t1_message(position, price: float) -> str:
     return "\n".join(lines)
 
 
+def format_caution_message(position, price: float) -> str:
+    """Early caution: the premium is well below entry before Target 1. Message only - the bot keeps its plan and stop."""
+    expiry_short = _format_expiry_short(position.expiry)
+    contract = f"{position.symbol} {expiry_short} {fmt_strike(position.strike)} {position.option_type}"
+    drop = (1 - price / position.entry) * 100
+    now_loss = round((price - position.entry) * position.lot_size, 2)
+    to_stop = (1 - position.stoploss / position.entry) * 100
+    return "\n".join([
+        f"\u26a0\ufe0f <b>CAUTION - not moving as expected</b>",
+        f"{contract}: now ₹{price:.2f}, down {drop:.1f}% from your entry ₹{position.entry:.2f} (Target 1 not reached yet).",
+        f"If you exit now: about {_money(now_loss)} per lot. The stoploss is at ₹{position.stoploss:.2f} ({to_stop:.0f}% below entry).",
+        "Chance of hitting the stop is high. In past trades that fell this far before Target 1, about 45% went on to hit the stop and "
+        "about 9% still reached Target 1 (paper data, not a guarantee).",
+        "<b>Your call: consider exiting early.</b> The bot keeps its plan and stoploss unchanged."])
+
+
 def _money(x: float) -> str:
     if abs(x) < 0.005:
         return "₹0.00"

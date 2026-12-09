@@ -80,6 +80,9 @@ class PaperPosition:
     path_last_ts: float = 0.0
     spot_path: list = field(default_factory=list)   # [["HH:MM:SS", underlying price], ...] about once a minute while open (journal only)
     spot_last_ts: float = 0.0
+    dip_marks: dict = field(default_factory=dict)   # {"5": "HH:MM:SS", ...}: when the premium first fell this many % below entry (journal only)
+    caution_at: str = ""          # clock time of the early caution (premium CAUTION_DROP_PCT% below entry before Target 1)
+    caution_price: float = 0.0
     t1_at: str = ""              # when Target 1 was first reached
     t1_price: float = 0.0        # price seen when Target 1 was first reached (for the "sell all at T1" comparison)
     peak_price: float = 0.0      # highest premium seen while the trade was open (to show what was given back)
@@ -134,7 +137,7 @@ class PaperPosition:
 
 
 class PaperTradingAccount:
-    def __init__(self, starting_capital: float = None, log_file: str = None, on_fill=None, on_t1=None):
+    def __init__(self, starting_capital: float = None, log_file: str = None, on_fill=None, on_t1=None, on_caution=None):
         """on_fill, if given, is called as on_fill(position, level, lots, price)
         every time a target/stoploss/time-exit fill happens - main.py wires
         this to send a Telegram message. Kept as an optional callback so
@@ -145,6 +148,7 @@ class PaperTradingAccount:
         self.shadow_positions: list[PaperPosition] = []   # silent trades (never shown in /trades or the totals)
         self.on_fill = on_fill
         self.on_t1 = on_t1   # on_t1(position, price): called once when Target 1 is first reached
+        self.on_caution = on_caution   # on_caution(position, price): once per alerted trade when it is CAUTION_DROP_PCT% down before T1 (message only)
         self.after_exit: dict = {}   # learning only: what the premium did AFTER a trade closed (see note_after_exit)
         self._ensure_log_header()
         self._ensure_results_header()
@@ -275,6 +279,27 @@ class PaperTradingAccount:
         self.open_positions.append(pos)
         return pos
 
+    def _watch_dip(self, pos, ltp: float, now):
+        """Record when the premium first fell to each caution level and, once, send the early caution (message only, never an exit)."""
+        try:
+            if not getattr(config, "CAUTION_ENABLED", False) or pos.entry <= 0:
+                return
+            drop = (1 - ltp / pos.entry) * 100
+            clock = now.strftime("%H:%M:%S")
+            for lvl in config.CAUTION_MARKS:
+                if drop >= lvl and str(lvl) not in pos.dip_marks:
+                    pos.dip_marks[str(lvl)] = clock
+            if (not pos.caution_at and pos.t1_price <= 0 and not pos.t1_alerted and drop >= config.CAUTION_DROP_PCT
+                    and now.strftime("%H:%M") < config.FORCE_EXIT_TIME):
+                pos.caution_at, pos.caution_price = clock, round(float(ltp), 2)
+                if self.on_caution and not pos.shadow:
+                    try:
+                        self.on_caution(pos, ltp)
+                    except Exception as exc:
+                        print(f"[paper_trader] on_caution callback failed (not fatal): {exc}")
+        except Exception:
+            pass
+
     def note_spot(self, pos, spot: float):
         """Record the underlying's price on an open trade (about once a minute) so the journal can later test stops based on the stock itself."""
         try:
@@ -302,6 +327,8 @@ class PaperTradingAccount:
                 pos.path_last_ts = time.time()
             pos.peak_price = max(pos.peak_price, current_ltp)
             pos.trough_price = current_ltp if pos.trough_price <= 0 else min(pos.trough_price, current_ltp)
+
+            self._watch_dip(pos, current_ltp, now)
 
             # Full stoploss on the remaining quantity takes priority.
             if current_ltp <= pos.stoploss:
