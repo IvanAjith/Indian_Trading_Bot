@@ -392,11 +392,20 @@ CHARGES_GST_PCT = 18.0                  # % on brokerage + exchange + SEBI fees
 # silent paper trades - that test has been losing (12 trades, 4 wins, about -21k over 4 days).
 REGIME_OPEN_TRADES = False
 
+# ---- Early caution (decided 9 Dec 2026; MESSAGE ONLY - the stop stays where it is and the bot never exits early) ----
+# One Telegram caution per alerted trade the first time its premium is CAUTION_DROP_PCT% below entry BEFORE Target 1. Every trade (alerted
+# and silent) also records when it first fell to each CAUTION_MARKS level (dip_marks) and the caution itself, so the weekly review can measure
+# whether acting on it would have saved money. Evidence (26 Nov - 8 Dec, 190 trades): of trades that fell 8% before T1, 45% hit the stop and
+# 9% reached T1; stopped trades rarely recover (3 of 23 reached T1 later the same day).
+CAUTION_ENABLED = True
+CAUTION_DROP_PCT = 8.0
+CAUTION_MARKS = (5, 8, 12, 15)
+
 RELEASE_TAG = "2026-12-07-nifty-gate"
 RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
                  "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl); "
                  "time-of-day tilt in shadow mode (TIME_TILT_LIVE=False); one-per-day profit/loss limit message (day_limits.py); spot-path and "
-                 "charges-estimate logging; silent index-regime trades off (readings still logged).")
+                 "charges-estimate logging; silent index-regime trades off (readings still logged); early-caution message at -8% (message only) with dip-mark logging.")
 
 # ---------------------------------------------------------------------------
 # Silent intraday INDEX regime test (added 27 Nov 2026) - NO alerts, journal and rule lab only

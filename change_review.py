@@ -65,6 +65,33 @@ def dte(r):
         return None
 
 
+def caution_monitor(rows: list) -> list:
+    """What the early caution (premium down CAUTION_DROP_PCT% before T1) and the dip ladder say, from trades logged since 9 Dec.
+    'Exit at caution' = sell one lot at the caution price less 1% slippage instead of following the plan (Plan B view)."""
+    L = ["### Early-caution monitor (message only; logged since 9 Dec)", ""]
+    marked = [r for r in rows if r.get("dip_marks") is not None]
+    if not marked:
+        return L + ["- no trades logged with dip marks yet", ""]
+    cau = [r for r in marked if r.get("caution_at")]
+    stops = sum(1 for r in cau if r.get("outcome") == "STOP_BEFORE_T1")
+    t1 = sum(1 for r in cau if r.get("t1_reached"))
+    gain = sum((r["caution_price"] * 0.99 - r["entry"]) * r["lot_size"] - r.get("b_pnl", 0) for r in cau if r.get("caution_price"))
+    L.append(f"- Cautions (alerted + silent): {len(cau)} of {len(marked)} trades; then hit the stop {stops}, reached T1 {t1}, other {len(cau) - stops - t1}. "
+             f"Exiting at the caution instead of following the plan: Plan B {_money(gain)} over those trades.")
+    al = [r for r in cau if r.get("alerted", True)]
+    if al:
+        g2 = sum((r["caution_price"] * 0.99 - r["entry"]) * r["lot_size"] - r.get("b_pnl", 0) for r in al if r.get("caution_price"))
+        L.append(f"- Alerted trades only (the ones you got the message for): {len(al)}; hit the stop {sum(1 for r in al if r.get('outcome') == 'STOP_BEFORE_T1')}, "
+                 f"reached T1 {sum(1 for r in al if r.get('t1_reached'))}; exiting at the caution: Plan B {_money(g2)}.")
+    L += ["", "| Fell at least (before T1 or not) | Trades | Hit the stop | Reached T1 |", "|---|---|---|---|"]
+    for lvl in ("5", "8", "12", "15"):
+        sub = [r for r in marked if lvl in (r.get("dip_marks") or {})]
+        if sub:
+            L.append(f"| {lvl}% below entry | {len(sub)} | {sum(1 for r in sub if r.get('outcome') == 'STOP_BEFORE_T1')} | {sum(1 for r in sub if r.get('t1_reached'))} |")
+    L += ["", "> Early days: a hint only. The decision to keep, tighten or drop the caution is made at the weekly meeting.", ""]
+    return L
+
+
 def markdown(rows: list) -> list:
     L = ["## Release before/after (what changed and how the trades moved)", ""]
     if not rows:
@@ -111,6 +138,7 @@ def markdown(rows: list) -> list:
             if sub:
                 L.append(_line(f"{label}, {tag}", _st(sub)))
     L.append("")
+    L += caution_monitor(rows)
     L.append("> Few trades per row early on: read as hints. Decide at the meeting whether sector earns a place beside NIFTY.")
     L.append("")
     return L
