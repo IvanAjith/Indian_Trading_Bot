@@ -42,8 +42,6 @@ def check(account, state: dict, today: str = None):
            "B": (config.DAY_LIMIT_B_CAPITAL, config.DAY_LIMIT_B_LOCK, config.DAY_LIMIT_B_LOSS, "Plan B (1 lot, sell at Target 1)")}
     for plan in ("A", "B"):
         cap, lock, loss, name = cfg[plan]
-        if sent.get(plan) == day:
-            continue
         pnl = t[plan]
         if pnl >= lock:
             kind = "PROFIT"
@@ -51,13 +49,16 @@ def check(account, state: dict, today: str = None):
             kind = "LOSS"
         else:
             continue
-        sent[plan] = day
+        key = f"{plan}_{kind}"          # one PROFIT note and one LOSS note per plan per day
+        if sent.get(key) == day:
+            continue
+        sent[key] = day
         icon = "\U0001F7E2" if kind == "PROFIT" else "\U0001F534"
         todo = ("Real money: <b>book the profit and exit all open trades now.</b>" if kind == "PROFIT"
                 else "Real money: <b>exit all open trades and stop for the day.</b>")
         other = "B" if plan == "A" else "A"
         o_cap, o_lock, o_loss, o_name = cfg[other]
-        o_state = "limit already reached earlier today" if sent.get(other) == day else f"limit not reached (lock {_inr(o_lock)} / loss {_inr(-o_loss)})"
+        o_state = "limit already reached earlier today" if (sent.get(other + "_PROFIT") == day or sent.get(other + "_LOSS") == day) else f"limit not reached (lock {_inr(o_lock)} / loss {_inr(-o_loss)})"
         lines = [f"\U0001F4CA <b>{name.upper()} - MAX {kind} FOR THE DAY REACHED</b>",
                  f"{icon} Booked at <b>{_dt.datetime.now().strftime('%H:%M')}</b> - {todo}", "",
                  f"{name} on ₹{cap:,.0f}: today <b>{_inr(pnl)}</b> ({100 * pnl / cap:+.1f}% of capital)",

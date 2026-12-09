@@ -263,10 +263,17 @@ def _alert_set(rows, cand=None):
     """Indexes of the rows that would have alerted under the live rules (cand=None) or live + candidate: the earliest qualifying
     row per (date, symbol), entered before the alert cutoff."""
     cutoff = config.NO_ALERTS_AFTER or "99:99"
+    try:
+        from strategy import max_cost_per_lot
+        cap = max_cost_per_lot()
+    except Exception:
+        cap = None
     picked = {}
     for i, r in enumerate(rows):
         if r.get("manual") or (r.get("entry_clock") or "") >= cutoff:
             continue
+        if cap and (r.get("entry") or 0) * (r.get("lot_size") or 0) > cap:
+            continue          # the live over-budget rule: a one-lot cost above the cap is never alerted
         score = live_score(r) + (cand["delta"](r) if cand else 0.0)
         if score < config.ALERT_SCORE or (cand and not cand["gate"](r)):
             continue
