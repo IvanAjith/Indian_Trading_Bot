@@ -30,3 +30,10 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Sector agrees: REVERSED on 8 Dec (against 8/9 T1, agree 7/22) - no consistent effect; downgrade to NO EDGE unless it reappears.
 - NIFTY gate scoreboard (out-of-sample, 7-8 Dec): blocked real winners +8,272 (ADANIPOWER PE), saved ~0; flat-zone evidence strengthened.
 - Expiry-day NIFTY options: premium moves are real but extremely fast and noisy; 8 Dec both NIFTY alerts +6,646 on paper, not followable live.
+
+## Update 9 Dec 2026 (256 trades)
+- Early window vs rest: alerts before 11:00 3/4 T1 (A +5.6k); 11:00 onward 0/8 (A -19.2k). Third day running - REPLICATED; late-call cutoff candidates (13:00/14:00) now in the lab.
+- Sector: IT won early, IT also lost late (TCS 12:59, HCLTECH 14:39) - time dominates sector; stays NO EDGE.
+- Puts on a mildly up NIFTY day: PIIND, ADANIGREEN, ADANIPOWER all failed (0/3 alerted) - consistent with "put against day direction" losing.
+- Score 75+: KPITTECH win, ADANIPOWER and HCLTECH losses - no score edge.
+- Early caution (replay only, -8%): would have cut winners that dipped first (KPITTECH, ETERNAL, TATAELXSI) - one day, in-sample.
