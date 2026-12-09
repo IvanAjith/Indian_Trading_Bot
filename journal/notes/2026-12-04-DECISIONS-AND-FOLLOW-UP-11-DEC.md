@@ -71,3 +71,9 @@ No advisor-call list this period; revisit when wanted. The real-money checklist 
 
 ## 11. Early caution (logged 2026-12-09) - APPROVED, built (message only)
 One Telegram caution per alerted trade when the premium is 8% below entry before Target 1; the stop and plan are unchanged. Every trade logs dip_marks (first time at -5/-8/-12/-15%), caution_at and caution_price; the weekly review/lab note has an Early-caution monitor table (stops vs T1 after the caution, Plan B if exited at the caution). Evidence at decision (26 Nov-8 Dec, 190 trades): warn at -8%: 92 trades, 41 hit the stop (45%), 8 reached T1 (9%), net +10,127 Plan B (alerted only +5,695); stopped trades rarely recover (3 of 23 reached T1 later). Keep/tighten/drop decided at the 11 Dec meeting and again once real data exists.
+
+## 12. Added 9 Dec 2026
+- Daily limits: separate profit and loss notes per plan; loss limit counts closed trades only (details: 2026-12-09-daily-limits-vs-intraday-swings-for-11-dec.md). Decision on Friday.
+- Late-call cutoff (13:00/13:30/14:00): 2026-12-09-late-calls-time-to-target-for-11-dec.md.
+- 9 Dec daily report: 2026-12-09-daily-report.md. Early window 3/4 T1 vs later alerts 0/8 (third day running).
+- Early caution (-8%) live from 10 Dec: keep/tighten/drop on Friday; on 9 Dec a replay would have cut Plan B by about Rs 11,168 (3 winners dip first).

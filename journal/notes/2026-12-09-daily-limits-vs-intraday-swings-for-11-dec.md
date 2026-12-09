@@ -8,3 +8,11 @@ Data: 7 trading days with price paths (30 Nov - 9 Dec), gated replay alerts, mar
 - Days that dipped below -4,000: 4 Dec and 9 Dec recovered to +5,000; 3 Dec did not. 3 of 7 days.
 - Giveback rules (exit after giving back 40-50% of the peak): +15.5k to +18.9k, lower than a fixed lock.
 Trade-offs: a wider or realized-only loss limit lets open losers run, so one bad day can be bigger (worst case = closed losses + open trades at their stops, about Rs 8,000 on Plan B). Fixed lock banks profit but stops a day that could run. Decision for 11 Dec.
+
+## Built 9 Dec (message only; awaiting merge) - decide keep/revert/tune on 11 Dec
+- Limit notes: one PROFIT and one LOSS note per plan per day (fix: a plan that sent a profit note could not send a loss note).
+- Loss limit now counts CLOSED trades only (`DAY_LIMIT_LOSS_ON_CLOSED = True` in config.py). Profit lock still counts closed + open marks. Values unchanged: Plan A +5,000 / -8,000 on Rs 1 lakh; Plan B +5,000 / -5,000 on Rs 50,000.
+- Loss note shows the closed-trade loss. Worst case on Plan B is closed losses plus open trades hitting their stops (about Rs 8,000).
+- Lab: replay now skips over-budget signals; 9 Dec `lift_nifty_gate` is -16,242 vs live -13,587 (gate helped by 2,655).
+- Evidence to collect from 10 Dec: for each day, did the loss note fire, was it later than the old open-marks rule would have fired, and what did the day end at. Review the curves (helper: limit_sim_helper_2026-12-09.py in this folder).
+- Questions for Friday: keep closed-only loss counting? change lock/loss values? giveback rule (tested lower than fixed lock)? caution message (-8%) interplay: early dips are where cautions fire and where winners dip first.
