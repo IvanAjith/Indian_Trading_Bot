@@ -27,3 +27,8 @@ SAIL 29 DEC 152.5 PE: caution at premium Rs 3.51 (-8.1% from entry Rs 3.82); the
 
 ## 10 Dec 2026 - caution reading is now logged (needs merge)
 Each trade row gets `caution_reading`: reading (confirming / mixed / bleed), stock move since entry, move in the trade's favour, checks failed of total, which checks flipped, whether the move was rejected at a day/previous-day level, option drop %. The weekly review and nightly note show cautions split by reading (stops, T1, exit-at-caution result). Question for Friday: does "stock confirming the loss" really precede stops more than "premium bleed"?
+
+## 10 Dec 2026 - missed NIFTY 15 Dec 26000 PE (user chart, 14:22)
+Premium ran from about Rs 190 (low ~12:15) to Rs 311.75 (+65.9% on the day) with a change of character about 13:00-13:15. No alert and, because silent index-regime trades are off since 4 Dec, no silent trade.
+Likely reasons (to verify from tonight's regime log, trades and score rows): (1) the main screener sets bias from DAILY RSI + EMA9/EMA20; NIFTY made new highs 7-9 Dec so the bias is bullish and NIFTY only produces calls until the daily EMAs flip; (2) the only intraday bearish detector is the silent index-regime test (15-min EMA9<EMA20 + below VWAP + day <= -0.3%); it logs readings but REGIME_OPEN_TRADES=False; (3) a gap-up day that reverses late may not satisfy the day-change condition for long.
+History: regime BEARISH readings were frequent on 1-3 Dec (23/39/29 readings); the 12 silent regime trades went 4 wins, -Rs 21k, because they entered after the drop. Trade-off for Friday: re-enable silent regime trades (data only), or a stricter index trigger (break of previous-day low + change of character), vs the 13:00 alert cutoff which would also block late winners like this one.
