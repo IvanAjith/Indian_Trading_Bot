@@ -813,6 +813,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             if provider is not None and hasattr(provider, "get_intraday_context"):
                 intr_now = provider.get_intraday_context(pos.symbol, is_index=_is_index_symbol(pos.symbol))
             diag = caution_diag.diagnose(pos, price, getattr(snap_c, "spot", None), intr_now, n_now)
+            pos.caution_reading = getattr(diag, "summary", None)
         except Exception as exc:
             print(f"[caution] live read of the underlying failed (not fatal): {exc}")
         send_telegram_message(format_caution_message(pos, price, diag))

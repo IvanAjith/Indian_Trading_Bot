@@ -88,6 +88,16 @@ def caution_monitor(rows: list) -> list:
         sub = [r for r in marked if lvl in (r.get("dip_marks") or {})]
         if sub:
             L.append(f"| {lvl}% below entry | {len(sub)} | {sum(1 for r in sub if r.get('outcome') == 'STOP_BEFORE_T1')} | {sum(1 for r in sub if r.get('t1_reached'))} |")
+    rd = [r for r in cau if r.get("caution_reading")]
+    if rd:
+        L += ["", "**Does the live reading of the stock separate the outcomes?** (cautions sent with the underlying reading)", "",
+              "| Reading at the caution | Cautions | Hit the stop | Reached T1 | Exit-at-caution result (Plan B) |", "|---|---|---|---|---|"]
+        for key, label in (("confirming", "stock confirming the loss"), ("mixed", "mixed"), ("bleed", "stock not turned (premium bleed)")):
+            sub = [r for r in rd if (r["caution_reading"] or {}).get("reading") == key]
+            if sub:
+                g = sum((r["caution_price"] * 0.99 - r["entry"]) * r["lot_size"] - r.get("b_pnl", 0) for r in sub if r.get("caution_price"))
+                L.append(f"| {label} | {len(sub)} | {sum(1 for r in sub if r.get('outcome') == 'STOP_BEFORE_T1')} | "
+                         f"{sum(1 for r in sub if r.get('t1_reached'))} | {_money(g)} |")
     L += ["", "> Early days: a hint only. The decision to keep, tighten or drop the caution is made at the weekly meeting.", ""]
     return L
 

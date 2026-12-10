@@ -83,6 +83,7 @@ class PaperPosition:
     dip_marks: dict = field(default_factory=dict)   # {"5": "HH:MM:SS", ...}: when the premium first fell this many % below entry (journal only)
     caution_at: str = ""          # clock time of the early caution (premium CAUTION_DROP_PCT% below entry before Target 1)
     caution_price: float = 0.0
+    caution_reading: dict = None   # the underlying's live reading at the caution (stock move, checks failed, verdict) - journal only
     t1_at: str = ""              # when Target 1 was first reached
     t1_price: float = 0.0        # price seen when Target 1 was first reached (for the "sell all at T1" comparison)
     peak_price: float = 0.0      # highest premium seen while the trade was open (to show what was given back)
