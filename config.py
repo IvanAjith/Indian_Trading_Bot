@@ -394,6 +394,11 @@ CHARGES_GST_PCT = 18.0                  # % on brokerage + exchange + SEBI fees
 # Silent index-regime trades (decided 4 Dec 2026): keep logging the regime readings (journal/regime-<date>.jsonl) but do not open the
 # silent paper trades - that test has been losing (12 trades, 4 wins, about -21k over 4 days).
 REGIME_OPEN_TRADES = False
+# Silent INDEX trigger tracker (index_triggers.py, 10 Dec 2026): paper-trades NIFTY/BANKNIFTY/FINNIFTY on three intraday triggers (previous-day-level
+# break, VWAP flip, 60-minute range break), once per index/trigger/direction per day, tagged variant 'index_trigger'. No alerts, no rule changes;
+# kept out of the normal silent statistics and shown in its own table. The decision to alert on any trigger is made at a weekly meeting.
+INDEX_TRIGGERS_SHADOW = True
+INDEX_RANGE_BREAK_PCT = 0.05
 
 # ---- Early caution (decided 9 Dec 2026; MESSAGE ONLY - the stop stays where it is and the bot never exits early) ----
 # One Telegram caution per alerted trade the first time its premium is CAUTION_DROP_PCT% below entry BEFORE Target 1. Every trade (alerted
