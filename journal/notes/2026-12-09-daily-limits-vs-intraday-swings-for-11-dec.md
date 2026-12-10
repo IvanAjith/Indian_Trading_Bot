@@ -24,3 +24,6 @@ Friday: check on real cautions whether the reading ("stock confirming" vs "premi
 
 ## 10 Dec 2026 - first real caution result
 SAIL 29 DEC 152.5 PE: caution at premium Rs 3.51 (-8.1% from entry Rs 3.82); the trade then hit its stoploss (Rs 3.10). Reported by the user during the day. Caution time and the exit time/price to be filled in from the end-of-day summary and journal row. Counts as one "caution then stop" case for the Friday keep/tighten/drop review (the caution was before the old plain-text version; the underlying-read version started 11 Dec run).
+
+## 10 Dec 2026 - caution reading is now logged (needs merge)
+Each trade row gets `caution_reading`: reading (confirming / mixed / bleed), stock move since entry, move in the trade's favour, checks failed of total, which checks flipped, whether the move was rejected at a day/previous-day level, option drop %. The weekly review and nightly note show cautions split by reading (stops, T1, exit-at-caution result). Question for Friday: does "stock confirming the loss" really precede stops more than "premium bleed"?
