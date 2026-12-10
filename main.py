@@ -801,8 +801,21 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             send_telegram_message(format_t1_message(pos, price))
 
     def _on_caution(pos, price):
-        if config.TELEGRAM_ENABLED:
-            send_telegram_message(format_caution_message(pos, price))
+        if not config.TELEGRAM_ENABLED:
+            return
+        diag = None
+        try:     # live read of the underlying (never blocks the caution: any failure falls back to the plain message)
+            import caution_diag
+            snap_c = snap_by_symbol.get(pos.symbol)
+            nifty_c = snap_by_symbol.get("NIFTY")
+            n_now = round((nifty_c.spot / nifty_c.prev_close - 1) * 100, 2) if nifty_c is not None and getattr(nifty_c, "prev_close", 0) else None
+            intr_now = None
+            if provider is not None and hasattr(provider, "get_intraday_context"):
+                intr_now = provider.get_intraday_context(pos.symbol, is_index=_is_index_symbol(pos.symbol))
+            diag = caution_diag.diagnose(pos, price, getattr(snap_c, "spot", None), intr_now, n_now)
+        except Exception as exc:
+            print(f"[caution] live read of the underlying failed (not fatal): {exc}")
+        send_telegram_message(format_caution_message(pos, price, diag))
 
     account = PaperTradingAccount(on_fill=_on_fill, on_t1=_on_t1, on_caution=_on_caution) if use_paper else None
     today = dt.date.today()

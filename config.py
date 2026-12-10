@@ -376,6 +376,9 @@ BLOCK_AGAINST_NIFTY = True
 # daily profit lock or loss limit. For real money you would stop and close; on paper nothing changes.
 DAY_LIMITS_ENABLED = True
 DAY_LIMIT_A_CAPITAL, DAY_LIMIT_A_LOCK, DAY_LIMIT_A_LOSS = 100000, 5000, 8000    # Rs1 lakh/month goal = about Rs4,760 a day
+# Loss limit counts CLOSED trades only (an open trade that is merely down early does not trigger it); the profit lock counts closed + open
+# marks. Tried from 10 Dec 2026 after the 9 Dec replay; reviewed at the 11 Dec meeting. Set False to count open marks as well.
+DAY_LIMIT_LOSS_ON_CLOSED = True
 DAY_LIMIT_B_CAPITAL, DAY_LIMIT_B_LOCK, DAY_LIMIT_B_LOSS = 50000, 5000, 5000
 TRADING_DAYS_PER_MONTH = 21
 

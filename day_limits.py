@@ -7,7 +7,7 @@ import config
 def day_totals(account, today: str = None) -> dict:
     """Today's alerted paper trades: {'A': pnl, 'B': pnl, 'n': trades}. Open lots are valued at their last seen premium."""
     today = today or dt.date.today().isoformat()
-    a = b = 0.0
+    a = b = ra = rb = 0.0
     n = 0
     for p in account.open_positions:
         if getattr(p, "shadow", False) or not str(p.opened_at).startswith(today):
@@ -16,10 +16,13 @@ def day_totals(account, today: str = None) -> dict:
         try:
             a += p.plan_a(last)[2]
             b += p.plan_b(last)[2]
+            ra += sum(f.pnl for f in p.fills)                      # money actually booked so far
+            if getattr(p, "t1_price", 0) > 0 or p.status == "CLOSED":
+                rb += p.plan_b(last)[2]                            # Plan B's lot is closed once T1 hit or the trade is closed
             n += 1
         except Exception:
             continue
-    return {"A": round(a, 2), "B": round(b, 2), "n": n}
+    return {"A": round(a, 2), "B": round(b, 2), "A_closed": round(ra, 2), "B_closed": round(rb, 2), "n": n}
 
 
 def _inr(x):
@@ -42,25 +45,27 @@ def check(account, state: dict, today: str = None):
            "B": (config.DAY_LIMIT_B_CAPITAL, config.DAY_LIMIT_B_LOCK, config.DAY_LIMIT_B_LOSS, "Plan B (1 lot, sell at Target 1)")}
     for plan in ("A", "B"):
         cap, lock, loss, name = cfg[plan]
-        if sent.get(plan) == day:
-            continue
         pnl = t[plan]
         if pnl >= lock:
             kind = "PROFIT"
-        elif pnl <= -loss:
+        elif (t[plan + "_closed"] if getattr(config, "DAY_LIMIT_LOSS_ON_CLOSED", True) else pnl) <= -loss:
             kind = "LOSS"
         else:
             continue
-        sent[plan] = day
+        key = f"{plan}_{kind}"          # one PROFIT note and one LOSS note per plan per day
+        if sent.get(key) == day:
+            continue
+        sent[key] = day
         icon = "\U0001F7E2" if kind == "PROFIT" else "\U0001F534"
         todo = ("Real money: <b>book the profit and exit all open trades now.</b>" if kind == "PROFIT"
                 else "Real money: <b>exit all open trades and stop for the day.</b>")
         other = "B" if plan == "A" else "A"
         o_cap, o_lock, o_loss, o_name = cfg[other]
-        o_state = "limit already reached earlier today" if sent.get(other) == day else f"limit not reached (lock {_inr(o_lock)} / loss {_inr(-o_loss)})"
+        o_state = "limit already reached earlier today" if (sent.get(other + "_PROFIT") == day or sent.get(other + "_LOSS") == day) else f"limit not reached (lock {_inr(o_lock)} / loss {_inr(-o_loss)})"
         lines = [f"\U0001F4CA <b>{name.upper()} - MAX {kind} FOR THE DAY REACHED</b>",
                  f"{icon} Booked at <b>{_dt.datetime.now().strftime('%H:%M')}</b> - {todo}", "",
-                 f"{name} on ₹{cap:,.0f}: today <b>{_inr(pnl)}</b> ({100 * pnl / cap:+.1f}% of capital)",
+                 f"{name} on ₹{cap:,.0f}: today <b>{_inr(pnl)}</b> ({100 * pnl / cap:+.1f}% of capital)"
+                 + (f" - closed trades {_inr(t[plan + '_closed'])}" if kind == "LOSS" else ""),
                  f"If every day looked like today: about <b>{_inr(pnl * days)}</b> by month end ({days} trading days, before charges)", "",
                  f"{o_name}: today {_inr(t[other])}, {o_state}", "",
                  f"<i>Information only - the bot keeps running and learning. Based on {t['n']} alerted trades today; open trades valued at their last price.</i>"]
