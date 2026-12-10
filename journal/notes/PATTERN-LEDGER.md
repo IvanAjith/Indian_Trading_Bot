@@ -37,3 +37,9 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Puts on a mildly up NIFTY day: PIIND, ADANIGREEN, ADANIPOWER all failed (0/3 alerted) - consistent with "put against day direction" losing.
 - Score 75+: KPITTECH win, ADANIPOWER and HCLTECH losses - no score edge.
 - Early caution (replay only, -8%): would have cut winners that dipped first (KPITTECH, ETERNAL, TATAELXSI) - one day, in-sample.
+
+## Update 10 Dec 2026 (287 trades)
+- Alert timing (silent earlier vs alert later): 10 Dec JSWENERGY 10:49 vs 11:29, VMM 11:20 vs 12:51, SUPREMEIND 12:55 vs 14:06 - silent reached T1, alerts did not. Now 4 days in a row (7, 8, 9? partly, 10 Dec) - REPLICATED.
+- NIFTY-down day: all 5 alerts were puts, 0 T1; 4 of 5 silent T1 winners were puts - direction right, timing late.
+- SAIL PE score 86 at 09:36 stopped out: a score does not guarantee follow-through (no score edge).
+- Index triggers (out-of-sample, written before 10 Dec): NIFTY bearish vwap_flip 10:18, range_break 10:29, prev_level_break 12:50 all had 0.37-0.6% favourable spot move by the close (proxy T1). BANKNIFTY mixed. Tracker not yet live.
