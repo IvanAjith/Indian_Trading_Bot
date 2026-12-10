@@ -88,7 +88,41 @@ def caution_monitor(rows: list) -> list:
         sub = [r for r in marked if lvl in (r.get("dip_marks") or {})]
         if sub:
             L.append(f"| {lvl}% below entry | {len(sub)} | {sum(1 for r in sub if r.get('outcome') == 'STOP_BEFORE_T1')} | {sum(1 for r in sub if r.get('t1_reached'))} |")
+    rd = [r for r in cau if r.get("caution_reading")]
+    if rd:
+        L += ["", "**Does the live reading of the stock separate the outcomes?** (cautions sent with the underlying reading)", "",
+              "| Reading at the caution | Cautions | Hit the stop | Reached T1 | Exit-at-caution result (Plan B) |", "|---|---|---|---|---|"]
+        for key, label in (("confirming", "stock confirming the loss"), ("mixed", "mixed"), ("bleed", "stock not turned (premium bleed)")):
+            sub = [r for r in rd if (r["caution_reading"] or {}).get("reading") == key]
+            if sub:
+                g = sum((r["caution_price"] * 0.99 - r["entry"]) * r["lot_size"] - r.get("b_pnl", 0) for r in sub if r.get("caution_price"))
+                L.append(f"| {label} | {len(sub)} | {sum(1 for r in sub if r.get('outcome') == 'STOP_BEFORE_T1')} | "
+                         f"{sum(1 for r in sub if r.get('t1_reached'))} | {_money(g)} |")
     L += ["", "> Early days: a hint only. The decision to keep, tighten or drop the caution is made at the weekly meeting.", ""]
+    return L
+
+
+def index_trigger_table(rows: list) -> list:
+    """Silent index-trigger test (index_triggers.py): NIFTY / BANKNIFTY / FINNIFTY paper trades by trigger and side. Never alerted; they are kept out
+    of every other table. The decision to alert on any trigger is made at a weekly meeting."""
+    L = ["## Index intraday triggers (silent test - no alerts, not in the other tables)", ""]
+    if not rows:
+        return L + ["- no trigger trades yet (first logged from 11 Dec)", ""]
+    L += ["| Index | Trigger | Side | Trades | Win % | Reached T1 | Plan A | Plan B | Avg entry |", "|---|---|---|---|---|---|---|---|---|"]
+    keys = sorted({(r.get("symbol"), r.get("trigger"), r.get("option_type")) for r in rows}, key=lambda k: (str(k[0]), str(k[1]), str(k[2])))
+    for sym, trig, side in keys:
+        sub = [r for r in rows if (r.get("symbol"), r.get("trigger"), r.get("option_type")) == (sym, trig, side)]
+        n = len(sub)
+        wins = sum(1 for r in sub if (r.get("a_pnl") or 0) > 0)
+        t1 = sum(1 for r in sub if r.get("t1_reached"))
+        ent = sorted((r.get("entry_clock") or "") for r in sub if r.get("entry_clock"))
+        L.append(f"| {sym} | {trig} | {'puts' if side == 'PE' else 'calls'} | {n} | {100 * wins // n}% | {t1} ({100 * t1 // n}%) | "
+                 f"{_money(sum(r.get('a_pnl') or 0 for r in sub))} | {_money(sum(r.get('b_pnl') or 0 for r in sub))} | {ent[len(ent) // 2] if ent else '-'} |")
+    for trig in sorted({r.get("trigger") for r in rows if r.get("trigger")}):
+        sub = [r for r in rows if r.get("trigger") == trig]
+        L.append(f"| all | {trig} | both | {len(sub)} | {100 * sum(1 for r in sub if (r.get('a_pnl') or 0) > 0) // len(sub)}% | "
+                 f"{sum(1 for r in sub if r.get('t1_reached'))} | {_money(sum(r.get('a_pnl') or 0 for r in sub))} | {_money(sum(r.get('b_pnl') or 0 for r in sub))} | |")
+    L += ["", "> Paper trades on the at-the-money NIFTY/BANKNIFTY/FINNIFTY contract, one per index, trigger and side per day. Tiny samples: a hint only.", ""]
     return L
 
 

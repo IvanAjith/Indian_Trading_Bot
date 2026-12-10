@@ -461,7 +461,34 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return "already alerted today"
         return None
 
-    regime = {"last_check": 0.0, "opened": {}, "readings": 0, "failed_checks": 0, "warned": False}   # opened: {(index, direction): silent trades today}
+    regime = {"last_check": 0.0, "opened": {}, "readings": 0, "failed_checks": 0, "warned": False, "rows": {}, "trig_opened": set()}   # opened: {(index, direction): silent trades today}
+
+    def _index_triggers(idx, snap_i, ctx_i, row, change):
+        """Silent paper trades on the index intraday triggers (index_triggers.py): once per index, trigger and direction per day. Never alerts."""
+        try:
+            import index_triggers
+            rows_i = regime["rows"].setdefault(idx, [])
+            rows_i.append(row)
+            if config.NO_ALERTS_AFTER and dt.datetime.now().strftime("%H:%M") >= config.NO_ALERTS_AFTER:
+                return
+            for name, state in index_triggers.evaluate(rows_i):
+                key = (today.isoformat(), idx, name, state)
+                if key in regime["trig_opened"]:
+                    continue
+                real = screen_symbol(snap_i)
+                fake = dataclasses.replace(real, bias=state, score=0.0,
+                                           trigger_reasons=[f"index trigger {name} ({state.lower()}): day {change:+.2f}%, price "
+                                                            f"{'above' if ctx_i.get('above_vwap') else 'below'} VWAP"])
+                idea_t = build_trade_idea(snap_i, fake)
+                if not idea_t or _over_budget(idea_t.entry, idea_t.lot_size):
+                    continue
+                idea_t.context.update({"variant": "index_trigger", "trigger": name, "entry_clock": dt.datetime.now().strftime("%H:%M"),
+                                       "intraday": ctx_i, "regime": row, "why_shadow": "silent index trigger test"})
+                regime["trig_opened"].add(key)
+                if account.open_trade(idea_t, shadow=True) is not None:
+                    print(f"[monitor] silent index-trigger trade: {idx} {idea_t.option_type} {fmt_strike(idea_t.strike)} ({name}, day {change:+.2f}%)")
+        except Exception as exc:            # a problem in the silent test must never disturb the session
+            print(f"[monitor] index trigger check for {idx} failed (not fatal): {exc}")
 
     def _regime_check():
         """Silent intraday INDEX regime test (see config 'Silent intraday INDEX regime test'): log the regime of NIFTY/BANKNIFTY/FINNIFTY every few
@@ -501,6 +528,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 os.makedirs(config.JOURNAL_DIR, exist_ok=True)
                 with open(os.path.join(config.JOURNAL_DIR, f"regime-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                if getattr(config, "INDEX_TRIGGERS_SHADOW", False):
+                    _index_triggers(idx, snap_i, ctx_i, row, change)
                 if st_i == "NEUTRAL" or not config.REGIME_OPEN_TRADES:
                     continue                                   # readings are already logged above; the silent trades are switched off (4 Dec)
                 if config.NO_ALERTS_AFTER and dt.datetime.now().strftime("%H:%M") >= config.NO_ALERTS_AFTER:
@@ -813,6 +842,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             if provider is not None and hasattr(provider, "get_intraday_context"):
                 intr_now = provider.get_intraday_context(pos.symbol, is_index=_is_index_symbol(pos.symbol))
             diag = caution_diag.diagnose(pos, price, getattr(snap_c, "spot", None), intr_now, n_now)
+            pos.caution_reading = getattr(diag, "summary", None)
         except Exception as exc:
             print(f"[caution] live read of the underlying failed (not fatal): {exc}")
         send_telegram_message(format_caution_message(pos, price, diag))

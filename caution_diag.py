@@ -5,6 +5,11 @@ get rejected at a day / previous-day level, and which of the things the alert ex
 import config
 
 
+class Lines(list):
+    """The message lines, plus `.summary`: a small dict that is logged on the trade row so the weekly review can test the reading."""
+    summary = None
+
+
 def _sign(pos) -> int:
     return 1 if pos.option_type == "CE" else -1          # +1: we want the underlying to go UP
 
@@ -43,7 +48,9 @@ def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None) -
     sgn = _sign(pos)
     side_word = "up" if sgn > 0 else "down"
     against_word = "down" if sgn > 0 else "up"
-    lines, fails, checks = [], 0, 0
+    lines, fails, checks = Lines(), 0, 0
+    rejected = False
+    flipped = []
     if not spot_now and pos.spot_path:
         spot_now = float(pos.spot_path[-1][1])
     if not entry_spot or not spot_now:
@@ -79,6 +86,7 @@ def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None) -
             ref2 = (prev_hi if sgn > 0 else prev_lo)
             for name, v in (("today's " + ("high" if sgn > 0 else "low"), ref), ("yesterday's " + ("high" if sgn > 0 else "low"), ref2)):
                 if v and abs(best[1] / v - 1) * 100 <= 0.35:
+                    rejected = True
                     lvl = f" right at {name} (₹{_fmt(v)}) - the move was rejected there"
                     break
             when = "" if best[0] == "now" else f" at {best[0][:5]}"
@@ -106,14 +114,21 @@ def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None) -
         for was, now_ok, label in rows:
             checks += 1
             fails += 0 if now_ok else 1
+            if was and not now_ok:
+                flipped.append(label.split(' (')[0])
             flip = "" if was == now_ok else (" ← turned against you" if was and not now_ok else " (improved)")
             lines.append(f"{_tick(now_ok)} {label}{flip}")
     # --- reading
     if fav <= -0.25 and fails >= 2:
+        key = "confirming"
         verdict = "Reading: the stock is confirming the loss (reversal). Exiting early is the safer side."
     elif fav >= -0.1 and fails <= 1:
+        key = "bleed"
         verdict = "Reading: the stock has NOT turned; mainly premium bleed. The setup is intact but needs a stock move soon - your call."
     else:
+        key = "mixed"
         verdict = "Reading: mixed - the stock is leaning against you but not decisively. Watch the next 5-10 minutes; the stop still protects you."
     lines.append(f"<i>{verdict}</i>")
+    lines.summary = {"reading": key, "stock_move_pct": round(move, 2), "in_favour_pct": round(fav, 2), "checks_failed": fails, "checks": checks,
+                     "flipped": flipped, "rejected_at_level": rejected, "option_drop_pct": round(drop, 1)}
     return lines

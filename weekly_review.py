@@ -31,7 +31,9 @@ MIN_FACTOR = 5        # per side (with / without) for a warning-factor compariso
 GAP = 15.0            # win-rate gap (percentage points) that counts as a real difference
 
 
-def load(journal_dir: str) -> list:
+def load(journal_dir: str, triggers: bool = False) -> list:
+    """All trades; the silent index-trigger test rows (variant 'index_trigger') are left out of the normal statistics unless triggers=True,
+    which returns ONLY those rows (they have their own table)."""
     path = os.path.join(journal_dir, "trades.jsonl")
     rows = []
     if not os.path.exists(path):
@@ -49,7 +51,8 @@ def load(journal_dir: str) -> list:
                     row.update({k: d[k] for k in ("outcome", "outcome_label", "win", "risk_codes", "good_codes", "lesson")})
                 except Exception:
                     pass
-                rows.append(row)
+                if (row.get("variant") == "index_trigger") == bool(triggers):
+                    rows.append(row)
     return rows
 
 
@@ -213,6 +216,9 @@ def split(rows):
     return ([r for r in rows if r.get("alerted", True)], [r for r in rows if not r.get("alerted", True)])
 
 
+TRIGGER_ROWS = []     # set by main(): the silent index-trigger trades (kept out of all_rows)
+
+
 def render(week_rows, all_rows, period: str) -> str:
     a_week, a_all = analyse(week_rows), analyse(all_rows)
     wk_alert, wk_silent = split(week_rows)
@@ -258,6 +264,7 @@ def render(week_rows, all_rows, period: str) -> str:
     try:
         import change_review
         L += [""] + change_review.markdown(all_rows) + change_review.real_money_checklist(all_rows)
+        L += change_review.index_trigger_table(TRIGGER_ROWS)
     except Exception as exc:
         L += ["", f"(release comparison unavailable: {exc})"]
     mw = missed_winners(all_rows)
@@ -339,6 +346,8 @@ def main():
     today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
     start = today - dt.timedelta(days=args.days - 1)
     all_rows = load(args.journal_dir)
+    global TRIGGER_ROWS
+    TRIGGER_ROWS = load(args.journal_dir, triggers=True)
     week_rows = [r for r in all_rows if start.isoformat() <= r.get("date", "") <= today.isoformat()]
     period = f"{start:%d %b} to {today:%d %b %Y}"
     print(f"[weekly_review] {len(week_rows)} trades this period, {len(all_rows)} in total")
