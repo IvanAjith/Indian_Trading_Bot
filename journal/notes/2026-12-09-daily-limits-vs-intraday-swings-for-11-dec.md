@@ -16,3 +16,8 @@ Trade-offs: a wider or realized-only loss limit lets open losers run, so one bad
 - Lab: replay now skips over-budget signals; 9 Dec `lift_nifty_gate` is -16,242 vs live -13,587 (gate helped by 2,655).
 - Evidence to collect from 10 Dec: for each day, did the loss note fire, was it later than the old open-marks rule would have fired, and what did the day end at. Review the curves (helper: limit_sim_helper_2026-12-09.py in this folder).
 - Questions for Friday: keep closed-only loss counting? change lock/loss values? giveback rule (tested lower than fixed lock)? caution message (-8%) interplay: early dips are where cautions fire and where winners dip first.
+
+## 10 Dec 2026 - caution message now reads the underlying (user request after the SAIL 152.5 PE caution)
+The first live caution (SAIL PE, premium -8.1%) only quoted past odds. Request: look at what the stock itself is doing.
+Built (message text only, branch claude/dazzling-lovelace-5cvomn, `caution_diag.py`): stock at entry vs now and whether that is with/against the trade; cause (stock reversal vs premium decay/IV when the stock is flat); rejection at today's / yesterday's high or low after a move in our favour; expected-vs-now checks (15-min EMA trend, price vs VWAP, stock vs entry level, NIFTY direction) with a short reading. Falls back to the old message if the live read fails.
+Friday: check on real cautions whether the reading ("stock confirming" vs "premium bleed") separates trades that hit the stop from those that recovered to T1. Not yet logged per trade - offer to add `caution_reading` to the journal row.
