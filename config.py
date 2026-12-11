@@ -386,6 +386,10 @@ DAY_LIMIT_B_CAPITAL, DAY_LIMIT_B_LOCK, DAY_LIMIT_B_LOSS = 50000, 5000, 5000
 DAY_LIMIT_PROFIT_MODE = "protect"
 DAY_PROTECT_MIN_T1_HITS = 3
 DAY_PROTECT_MIN_PNL = 3000
+# Score trail (11 Dec 2026 meeting, DATA ONLY): journal/scores-<date>.jsonl records each stock's score (and bias) from SCORE_TRAIL_MIN upwards whenever it
+# changes by 1 point or more, so we can later test "score rising towards 70" ideas for catching the earlier call. Changes no alert.
+SCORE_TRAIL_ENABLED = True
+SCORE_TRAIL_MIN = 55.0
 TRADING_DAYS_PER_MONTH = 21
 
 # ---- Charges estimate (LOGGING ONLY: adds est_charges / net P&L to the journal and the review; changes no trade) ----

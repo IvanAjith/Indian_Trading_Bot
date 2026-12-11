@@ -1210,6 +1210,20 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
 
             new_ideas = []
             after_cutoff = bool(config.NO_ALERTS_AFTER) and now.strftime("%H:%M") >= config.NO_ALERTS_AFTER
+            if getattr(config, "SCORE_TRAIL_ENABLED", False):
+                try:                              # data only: each stock's score trail (changes of 1+ point) from SCORE_TRAIL_MIN up
+                    trail = state.setdefault("score_trail_last", {})
+                    with open(os.path.join(config.JOURNAL_DIR, f"scores-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
+                        for r in ranked:
+                            if r.score < config.SCORE_TRAIL_MIN or r.bias == "NEUTRAL" or r.symbol in config.INDEX_UNIVERSE:
+                                continue
+                            key = f"{r.symbol}|{r.bias}"
+                            if abs(trail.get(key, -99) - r.score) < 1.0:
+                                continue
+                            trail[key] = r.score
+                            fh.write(json.dumps({"t": now.strftime("%H:%M"), "s": r.symbol, "b": r.bias[0], "sc": round(r.score, 1)}) + "\n")
+                except Exception as exc:
+                    print(f"[monitor] score trail failed (not fatal): {exc}")
             for r in ranked:                      # best score first
                 if r.score < config.ALERT_SCORE or after_cutoff:
                     _track_silently(r)            # below the alert score, or too late in the day: no alert,

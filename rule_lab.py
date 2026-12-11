@@ -116,6 +116,21 @@ def _clock(r):
     return r.get("entry_clock") or "00:00"
 
 
+def _no_chase(rows, idx, pct):
+    keep = set()
+    for i in idx:
+        a = rows[i]
+        firsts = [x for x in rows if x is not a and x.get("date") == a.get("date") and x.get("symbol") == a.get("symbol")
+                  and x.get("option_type") == a.get("option_type") and is_stock(x) and (x.get("entry_clock") or "") < (a.get("entry_clock") or "")
+                  and (x.get("entry") or 0) > 0]
+        if firsts:
+            first = min(firsts, key=lambda x: x.get("entry_clock") or "")
+            if (a.get("entry") or 0) / first["entry"] * 100 - 100 >= pct:
+                continue
+        keep.add(i)
+    return keep
+
+
 CANDIDATES = [
     {"name": "no_alert_after_13", "proposed": "2026-12-09",
      "desc": "no alert at 13:00 or later (silent tracking continues): alerts after 13:00 so far reached T1 3 of 25 times",
@@ -188,6 +203,9 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
                        ((r["nifty_chg_pct"] >= -0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0.2))},
+    {"name": "no_chase_10", "proposed": "2026-12-11",
+     "desc": "no alert if the same stock and side was already tracked silently earlier today and the alert's premium is 10% or more above that first silent entry (the alert would be chasing a move that already happened: 0 of 4 such alerts reached T1 so far)",
+     "delta": lambda r: 0.0, "gate": lambda r: True, "post": lambda rows, idx: _no_chase(rows, idx, 10.0)},
     {"name": "early_threshold_65", "proposed": "2026-12-11",
      "desc": "before 11:00 the alert score is 65 instead of 70 (the silent calls tracked 74 minutes earlier than the alert reached T1 more often); the NIFTY gate still applies; later in the day the score stays 70",
      "delta": lambda r: 5.0 if (r.get("entry_clock") or "") < "11:00" else 0.0, "gate": lambda r: True},
@@ -292,7 +310,10 @@ def _alert_set(rows, cand=None):
         key = (r.get("date"), r.get("symbol"))
         if key not in picked or (r.get("entry_clock") or "") < (rows[picked[key]].get("entry_clock") or ""):
             picked[key] = i
-    return set(picked.values())
+    out = set(picked.values())
+    if cand and cand.get("post"):
+        out = cand["post"](rows, out)         # a candidate that needs to look at the other rows of the same stock (e.g. the no-chase test)
+    return out
 
 
 def _summ(rows, idx):
@@ -425,6 +446,7 @@ def daily_markdown(rows, day, journal_dir=None):
         L += change_review.markdown(rows) + change_review.real_money_checklist(rows) + change_review.trailing_last_lot(journal_dir, day, rows)
         L += change_review.index_trigger_table(wr.load(journal_dir, triggers=True))
         L += change_review.day_limit_log_table(journal_dir)
+        L += change_review.score_trail_table(journal_dir)
     except Exception as exc:
         L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]

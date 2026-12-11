@@ -319,3 +319,38 @@ def day_limit_log_table(journal_dir: str) -> list:
             L.append(f"| {day} | {plan} | {at.get('lock', '-')} | {at.get('protect', '-')} | {at.get('loss_closed', '-')} | "
                      f"{_money(hi.get(plan, 0))} at {hi['time'][:5]} | {_money(rows[-1].get(plan, 0))} |")
     return L + [""]
+
+
+def score_trail_table(journal_dir: str) -> list:
+    """Data-only look at the score trail (journal/scores-<date>.jsonl, from 14 Dec): for stocks that reached 70, when they first scored 60 / 65 / 70,
+    i.e. how much lead time a rising score would have given before the alert. Used to test 'alert when the score is rising' ideas later."""
+    import glob
+    import json
+    import os
+    L = ["## Score trail (data only: how early a rising score could have flagged the alerts)", ""]
+    files = sorted(glob.glob(os.path.join(journal_dir or "", "scores-*.jsonl")))
+    if not files:
+        return L + ["- no score trail yet (starts 14 Dec)", ""]
+    L += ["| Day | Stocks that reached 70 | Median minutes from first 60 to 70 | From first 65 to 70 | Stocks that reached 65-69 and never 70 |", "|---|---|---|---|---|"]
+    def mins(t):
+        return int(t[:2]) * 60 + int(t[3:5])
+    for f in files[-10:]:
+        first = {}
+        top = {}
+        for line in open(f, encoding="utf-8"):
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            k = (d["s"], d["b"])
+            top[k] = max(top.get(k, 0), d["sc"])
+            for lvl in (60, 65, 70):
+                if d["sc"] >= lvl:
+                    first.setdefault((k, lvl), d["t"])
+        reached = [k for k, v in top.items() if v >= 70]
+        g60 = sorted(mins(first[(k, 70)]) - mins(first[(k, 60)]) for k in reached if (k, 60) in first)
+        g65 = sorted(mins(first[(k, 70)]) - mins(first[(k, 65)]) for k in reached if (k, 65) in first)
+        near = sum(1 for k, v in top.items() if 65 <= v < 70)
+        med = lambda xs: (f"{xs[len(xs) // 2]} min" if xs else "-")
+        L.append(f"| {os.path.basename(f)[7:17]} | {len(reached)} | {med(g60)} | {med(g65)} | {near} |")
+    return L + [""]

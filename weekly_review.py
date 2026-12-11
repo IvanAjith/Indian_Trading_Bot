@@ -267,6 +267,7 @@ def render(week_rows, all_rows, period: str) -> str:
         L += [""] + change_review.markdown(all_rows) + change_review.real_money_checklist(all_rows)
         L += change_review.index_trigger_table(TRIGGER_ROWS)
         L += change_review.day_limit_log_table(JOURNAL_DIR)
+        L += change_review.score_trail_table(JOURNAL_DIR)
     except Exception as exc:
         L += ["", f"(release comparison unavailable: {exc})"]
     mw = missed_winners(all_rows)
