@@ -79,4 +79,4 @@ Candidate C: gate + index triggers as ALERTS (NIFTY only) - needs 2+ weeks of si
 | Protect: equity >= 3,000 and 2+ T1 hits -> exit open trades | 24,843 | 51,524 |
 | Protect: equity >= 3,000 and 3+ T1 hits | 30,993 | 71,518 |
 | Protect: 4+ T1 hits | 20,284 | 57,710 |
-Protect (3 hits) fired on 6 of 10 days; saved 9 Dec (B +3,901 vs -5,367), cost 8 Dec (B 8,686 vs 10,457), 11 Dec (7,868 vs 10,225), 4 Dec (3,710 vs 4,986). Threshold sensitive (2 hits ~ no help, 4 hits too late).
+Protect (3 hits) fired on 5 of 10 days; saved 9 Dec (B +3,901 vs -5,367), cost 8 Dec (B 8,686 vs 10,457), 11 Dec (7,868 vs 10,225), 4 Dec (3,710 vs 4,986). Threshold sensitive (2 hits ~ no help, 4 hits too late).
