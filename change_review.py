@@ -126,6 +126,35 @@ def index_trigger_table(rows: list) -> list:
     return L
 
 
+def giveback_monitor(rows: list) -> list:
+    """Profit-giveback note (peak >= GIVEBACK_MIN_PEAK_PCT% before T1, then back near cost): what happened next, from trades logged since 11 Dec.
+    'Exit at giveback' = sell one lot at the giveback price less 1% slippage instead of following the plan (Plan B view)."""
+    L = ["### Profit-giveback monitor (message only; logged since 11 Dec)", ""]
+    fired = [r for r in rows if r.get("giveback_at")]
+    if not fired:
+        return L + ["- no giveback notes logged yet", ""]
+    def stat(sub):
+        stops = sum(1 for r in sub if r.get("outcome") == "STOP_BEFORE_T1")
+        t1 = sum(1 for r in sub if r.get("t1_reached"))
+        gain = sum((r["giveback_price"] * 0.99 - r["entry"]) * r["lot_size"] - r.get("b_pnl", 0) for r in sub if r.get("giveback_price"))
+        return stops, t1, gain
+    for label, sub in (("alerted + silent", fired), ("alerted only (the ones you got the note for)", [r for r in fired if r.get("alerted", True)])):
+        if sub:
+            stops, t1, gain = stat(sub)
+            L.append(f"- {label}: {len(sub)} trades; then hit the stop {stops}, reached T1 {t1}, other {len(sub) - stops - t1}. "
+                     f"Exiting at the giveback instead of the plan: Plan B {_money(gain)}.")
+    rd = [r for r in fired if r.get("giveback_reading")]
+    if rd:
+        L += ["", "| Reading at the giveback | Trades | Hit the stop | Reached T1 | Exit-at-giveback result (Plan B) |", "|---|---|---|---|---|"]
+        for key, label in (("confirming", "stock reversed"), ("mixed", "mixed"), ("bleed", "stock not reversed (momentum faded)")):
+            sub = [r for r in rd if (r["giveback_reading"] or {}).get("reading") == key]
+            if sub:
+                stops, t1, gain = stat(sub)
+                L.append(f"| {label} | {len(sub)} | {stops} | {t1} | {_money(gain)} |")
+    L += ["", "> Early days: a hint only. Keep / tighten / drop is decided at the weekly meeting.", ""]
+    return L
+
+
 def markdown(rows: list) -> list:
     L = ["## Release before/after (what changed and how the trades moved)", ""]
     if not rows:
@@ -173,6 +202,7 @@ def markdown(rows: list) -> list:
                 L.append(_line(f"{label}, {tag}", _st(sub)))
     L.append("")
     L += caution_monitor(rows)
+    L += giveback_monitor(rows)
     L.append("> Few trades per row early on: read as hints. Decide at the meeting whether sector earns a place beside NIFTY.")
     L.append("")
     return L

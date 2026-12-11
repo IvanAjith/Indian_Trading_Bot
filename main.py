@@ -29,7 +29,7 @@ from strategy import pick_reasoned_strike, build_trade_idea, _pick_strike, max_c
 from paper_trader import PaperTradingAccount
 from telegram_notifier import (
     notify_new_signals, send_telegram_message, format_exit_message, poll_status_requests,
-    format_watchlist_message, format_eod_check_message, format_t1_message, format_caution_message, format_trades_summary, format_plan_check, format_trade_ledger, fmt_strike, money as money_s,
+    format_watchlist_message, format_eod_check_message, format_t1_message, format_caution_message, format_giveback_message, format_trades_summary, format_plan_check, format_trade_ledger, fmt_strike, money as money_s,
 )
 import backtest as bt
 
@@ -829,6 +829,29 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         if config.TELEGRAM_ENABLED and pos.lots_by_level.get("T1", 0) <= 0:
             send_telegram_message(format_t1_message(pos, price))
 
+    def _on_giveback(pos, price):
+        if not config.TELEGRAM_ENABLED:
+            return
+        diag = None
+        try:     # same live read of the underlying as the caution; any failure falls back to the plain note
+            import caution_diag
+            snap_g = snap_by_symbol.get(pos.symbol)
+            nifty_g = snap_by_symbol.get("NIFTY")
+            n_now = round((nifty_g.spot / nifty_g.prev_close - 1) * 100, 2) if nifty_g is not None and getattr(nifty_g, "prev_close", 0) else None
+            intr_now = None
+            if provider is not None and hasattr(provider, "get_intraday_context"):
+                intr_now = provider.get_intraday_context(pos.symbol, is_index=_is_index_symbol(pos.symbol))
+            diag = caution_diag.diagnose(pos, price, getattr(snap_g, "spot", None), intr_now, n_now, mode="giveback")
+            pos.giveback_reading = getattr(diag, "summary", None)
+        except Exception as exc:
+            print(f"[giveback] live read of the underlying failed (not fatal): {exc}")
+        peak_clock = ""
+        try:
+            peak_clock = max(pos.path, key=lambda x: x[1])[0][:5] if pos.path else ""
+        except Exception:
+            pass
+        send_telegram_message(format_giveback_message(pos, price, pos.giveback_peak or pos.peak_price, peak_clock, diag))
+
     def _on_caution(pos, price):
         if not config.TELEGRAM_ENABLED:
             return
@@ -847,7 +870,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             print(f"[caution] live read of the underlying failed (not fatal): {exc}")
         send_telegram_message(format_caution_message(pos, price, diag))
 
-    account = PaperTradingAccount(on_fill=_on_fill, on_t1=_on_t1, on_caution=_on_caution) if use_paper else None
+    account = PaperTradingAccount(on_fill=_on_fill, on_t1=_on_t1, on_caution=_on_caution, on_giveback=_on_giveback) if use_paper else None
     today = dt.date.today()
     cycles = 0
     telegram_offset = None

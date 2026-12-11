@@ -405,6 +405,12 @@ INDEX_RANGE_BREAK_PCT = 0.05
 # and silent) also records when it first fell to each CAUTION_MARKS level (dip_marks) and the caution itself, so the weekly review can measure
 # whether acting on it would have saved money. Evidence (26 Nov - 8 Dec, 190 trades): of trades that fell 8% before T1, 45% hit the stop and
 # 9% reached T1; stopped trades rarely recover (3 of 23 reached T1 later the same day).
+# Profit-giveback note (11 Dec 2026, message only): a trade that was at least GIVEBACK_MIN_PEAK_PCT% in profit BEFORE Target 1 and has fallen back to within
+# GIVEBACK_NEAR_COST_PCT% of the entry gets ONE note with the underlying's live reading and the cost-to-cost exit. The plan and stop are unchanged.
+# Replay of 210 trades with price paths: peak >= 8% then back to cost -> 22 trades, 6 later reached T1, 8 hit the full stop; exiting at cost improved Plan B by about Rs 12.6k.
+GIVEBACK_ENABLED = True
+GIVEBACK_MIN_PEAK_PCT = 8.0
+GIVEBACK_NEAR_COST_PCT = 1.0
 CAUTION_ENABLED = True
 CAUTION_DROP_PCT = 8.0
 CAUTION_MARKS = (5, 8, 12, 15)

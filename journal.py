@@ -113,6 +113,8 @@ def facts(pos) -> dict:
         "dip_marks": dict(getattr(pos, "dip_marks", {}) or {}), "caution_at": getattr(pos, "caution_at", "") or None,
         "caution_price": getattr(pos, "caution_price", 0.0) or None,
         "caution_reading": getattr(pos, "caution_reading", None),
+        "giveback_at": getattr(pos, "giveback_at", "") or None, "giveback_price": getattr(pos, "giveback_price", 0.0) or None,
+        "giveback_peak": getattr(pos, "giveback_peak", 0.0) or None, "giveback_reading": getattr(pos, "giveback_reading", None),
         "lots": pos.lots_total, "lot_size": pos.lot_size, "n_targets": pos.n_targets,
         "entry": entry, "cost_per_lot": round(entry * pos.lot_size, 2),
         "stoploss": None, "target1": pos.target1, "target2": pos.target2, "target3": pos.target3,
