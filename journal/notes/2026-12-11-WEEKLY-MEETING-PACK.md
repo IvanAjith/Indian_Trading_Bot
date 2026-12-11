@@ -67,3 +67,16 @@ Candidate C: gate + index triggers as ALERTS (NIFTY only) - needs 2+ weeks of si
 ## MEETING OUTCOME (11 Dec 2026)
 - Decision 1 (live rule for the week of 14 Dec): strict NIFTY gate stays, NO time rule live. Chosen by the user. The grid replay (notes/2026-12-11-GATE-AND-TIME-RULE-GRID.md) favoured "no alerts after 11:30" (81% win, 76% T1, A +68,153, B +29,666 on 21 alerts, in-sample) and "skip 11:30-12:59" as the fallback; both stay as shadow candidates in the lab to be judged on new days at the 18 Dec meeting. No release tag change (RELEASE_TAG stays 2026-12-07-nifty-gate; no code change needed).
 - Decision 2: silent index-trigger paper trades are now also opened for over-budget BANKNIFTY/FINNIFTY contracts, tagged `over_budget_tracked`, shown as "(over budget, data only)" in the index-trigger table, kept out of every normal statistic. Data only: no alerts, no effect on capital. Built on branch claude/dazzling-lovelace-5cvomn (commit 54dc350); needs the user's merge to start collecting.
+- Decision 3: giveback threshold stays 8% (user). Decision 4 in discussion: user asked for time-aware limits (wait on an early loss; protect profit after 2-3 T1 hits).
+## Time-aware limits replay (10 days 26 Nov-11 Dec, live alerts, day result = equity when the rule fires, open trades exited at their marks; in-sample; helper time_aware_limits_replay_helper_2026-12-11.py)
+| Rule | Plan B | Plan A |
+|---|---|---|
+| No limits | 24,745 | 51,251 |
+| Lock +5,000 (current) + closed loss | 28,995 | 55,565 |
+| Closed loss only (current loss rule) | 24,745 (fired once: 3 Dec 15:10) | 51,251 |
+| Old loss rule (open dips) | 23,114 | 53,238 |
+| Loss only after 11/12/13/14:00 | no change (the closed-trade limit never fired earlier) | no change |
+| Protect: equity >= 3,000 and 2+ T1 hits -> exit open trades | 24,843 | 51,524 |
+| Protect: equity >= 3,000 and 3+ T1 hits | 30,993 | 71,518 |
+| Protect: 4+ T1 hits | 20,284 | 57,710 |
+Protect (3 hits) fired on 6 of 10 days; saved 9 Dec (B +3,901 vs -5,367), cost 8 Dec (B 8,686 vs 10,457), 11 Dec (7,868 vs 10,225), 4 Dec (3,710 vs 4,986). Threshold sensitive (2 hits ~ no help, 4 hits too late).
