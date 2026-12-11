@@ -424,6 +424,7 @@ def daily_markdown(rows, day, journal_dir=None):
         import change_review
         L += change_review.markdown(rows) + change_review.real_money_checklist(rows) + change_review.trailing_last_lot(journal_dir, day, rows)
         L += change_review.index_trigger_table(wr.load(journal_dir, triggers=True))
+        L += change_review.day_limit_log_table(journal_dir)
     except Exception as exc:
         L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]

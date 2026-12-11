@@ -285,3 +285,37 @@ def trailing_last_lot(journal_dir: str, day: str, rows_all: list = None, trails=
             shown.append(f"{x['symbol']} {_money(g)}")
         L.append(f"- Trail {tr:g}% from the peak: {len(rows)} trade(s), last lot would have made {_money(gain)} more/less than the fixed exit ({', '.join(shown[:6])}).")
     return L + ["> Few trades: a hint only. Gains are for the one lot that would have trailed.", ""]
+
+
+def day_limit_log_table(journal_dir: str) -> list:
+    """Backend log of the daily-limit ideas (journal/daylimits-<date>.jsonl, written by day_limits.record from 14 Dec): for each day, when the old fixed
+    +5,000 lock level, the protect conditions and the loss limits were first met, and where the day ended - so every limit idea can be judged later."""
+    import glob
+    import json
+    import os
+    L = ["## Daily limit log (backend; notes are information only)", ""]
+    files = sorted(glob.glob(os.path.join(journal_dir or "", "daylimits-*.jsonl")))
+    if not files:
+        return L + ["- no daily-limit log yet (starts 14 Dec)", ""]
+    L += ["| Day | Plan | Fixed lock level first met | Protect first met (3+ T1, day up 3,000+, trade open) | Loss limit (closed) | Day high | Day end |", "|---|---|---|---|---|---|---|"]
+    for f in files[-10:]:
+        rows = []
+        with open(f, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    rows.append(json.loads(line))
+                except ValueError:
+                    pass
+        if not rows:
+            continue
+        day = rows[0].get("date")
+        for plan in ("A", "B"):
+            at = {}
+            for r in rows:
+                for e in r.get("events") or []:
+                    if e.startswith(plan + "_"):
+                        at.setdefault(e[2:], r["time"][:5])
+            hi = max(rows, key=lambda r: r.get(plan, 0))
+            L.append(f"| {day} | {plan} | {at.get('lock', '-')} | {at.get('protect', '-')} | {at.get('loss_closed', '-')} | "
+                     f"{_money(hi.get(plan, 0))} at {hi['time'][:5]} | {_money(rows[-1].get(plan, 0))} |")
+    return L + [""]

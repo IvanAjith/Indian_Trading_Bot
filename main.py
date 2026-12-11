@@ -911,6 +911,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 if ltp:
                     account.note_after_exit(sym, otype, strike, expiry, ltp)
             account.flush_after_exit()
+            day_limits.record(account, state)
             if config.TELEGRAM_ENABLED:
                 msg = day_limits.check(account, state)
                 if msg:
