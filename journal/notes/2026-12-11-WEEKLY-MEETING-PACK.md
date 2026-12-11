@@ -63,3 +63,6 @@ Candidate C: gate + index triggers as ALERTS (NIFTY only) - needs 2+ weeks of si
 4. Caution at -8%: keep as message.
 5. Daily limits: keep +5,000 / -8,000 (A) and +-5,000 (B), closed-only loss counting.
 6. Next meeting 18 Dec.
+
+## MEETING OUTCOME (11 Dec 2026)
+- Decision 1 (live rule for the week of 14 Dec): strict NIFTY gate stays, NO time rule live. Chosen by the user. The grid replay (notes/2026-12-11-GATE-AND-TIME-RULE-GRID.md) favoured "no alerts after 11:30" (81% win, 76% T1, A +68,153, B +29,666 on 21 alerts, in-sample) and "skip 11:30-12:59" as the fallback; both stay as shadow candidates in the lab to be judged on new days at the 18 Dec meeting. No release tag change (RELEASE_TAG stays 2026-12-07-nifty-gate; no code change needed).
