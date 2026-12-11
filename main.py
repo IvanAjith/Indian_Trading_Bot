@@ -480,9 +480,13 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                                            trigger_reasons=[f"index trigger {name} ({state.lower()}): day {change:+.2f}%, price "
                                                             f"{'above' if ctx_i.get('above_vwap') else 'below'} VWAP"])
                 idea_t = build_trade_idea(snap_i, fake)
-                if not idea_t or _over_budget(idea_t.entry, idea_t.lot_size):
+                if not idea_t:
                     continue
-                idea_t.context.update({"variant": "index_trigger", "trigger": name, "entry_clock": dt.datetime.now().strftime("%H:%M"),
+                # 11 Dec 2026 meeting: over-budget index contracts (BANKNIFTY/FINNIFTY, ~Rs 35,000+ a lot) are tracked too - silent data only,
+                # tagged so they are never read as tradable on the Rs 20,000-per-lot budget
+                over = _over_budget(idea_t.entry, idea_t.lot_size)
+                idea_t.context.update({"variant": "index_trigger", "trigger": name, "over_budget_tracked": bool(over),
+                                       "entry_clock": dt.datetime.now().strftime("%H:%M"),
                                        "intraday": ctx_i, "regime": row, "why_shadow": "silent index trigger test"})
                 regime["trig_opened"].add(key)
                 if account.open_trade(idea_t, shadow=True) is not None:

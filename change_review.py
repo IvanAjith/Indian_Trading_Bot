@@ -116,13 +116,15 @@ def index_trigger_table(rows: list) -> list:
         wins = sum(1 for r in sub if (r.get("a_pnl") or 0) > 0)
         t1 = sum(1 for r in sub if r.get("t1_reached"))
         ent = sorted((r.get("entry_clock") or "") for r in sub if r.get("entry_clock"))
+        over = sum(1 for r in sub if r.get("over_budget_tracked"))
+        sym = f"{sym} (over budget, data only)" if over == n else (f"{sym} (part over budget)" if over else sym)
         L.append(f"| {sym} | {trig} | {'puts' if side == 'PE' else 'calls'} | {n} | {100 * wins // n}% | {t1} ({100 * t1 // n}%) | "
                  f"{_money(sum(r.get('a_pnl') or 0 for r in sub))} | {_money(sum(r.get('b_pnl') or 0 for r in sub))} | {ent[len(ent) // 2] if ent else '-'} |")
     for trig in sorted({r.get("trigger") for r in rows if r.get("trigger")}):
         sub = [r for r in rows if r.get("trigger") == trig]
         L.append(f"| all | {trig} | both | {len(sub)} | {100 * sum(1 for r in sub if (r.get('a_pnl') or 0) > 0) // len(sub)}% | "
                  f"{sum(1 for r in sub if r.get('t1_reached'))} | {_money(sum(r.get('a_pnl') or 0 for r in sub))} | {_money(sum(r.get('b_pnl') or 0 for r in sub))} | |")
-    L += ["", "> Paper trades on the at-the-money NIFTY/BANKNIFTY/FINNIFTY contract, one per index, trigger and side per day. Tiny samples: a hint only.", ""]
+    L += ["", "> Paper trades on the at-the-money NIFTY/BANKNIFTY/FINNIFTY contract, one per index, trigger and side per day. BANKNIFTY/FINNIFTY lots cost over the Rs 20,000 budget, so those rows are data only (Plan A/B rupees there are far larger than a Rs 50,000 account could take). Tiny samples: a hint only.", ""]
     return L
 
 
