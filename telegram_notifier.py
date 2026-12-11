@@ -200,7 +200,11 @@ def format_giveback_message(position, price: float, peak: float, peak_clock: str
         + (f" around {peak_clock}" if peak_clock else "") + f", now back to ₹{price:.2f} (Target 1 ₹{position.target1:.2f} was not reached).",
         f"Exit now: about {_money(now_pnl)} per lot. Exit at your entry ₹{position.entry:.2f}: about ₹0 per lot (before charges). "
         f"If it keeps falling to the stoploss ₹{position.stoploss:.2f}: about {_money(sl_loss)} per lot."]
-    tail = ["Past data (paper): trades that were 8%+ up before Target 1 and then fell back to cost hit the full stop about 36% of the time and still reached Target 1 about 27%.",
+    keep_stop = position.entry * 0.97
+    suggest = ("<b>Suggested (from the replay):</b> Plan A - sell one lot at about cost and move the stop on the rest up to "
+               f"₹{keep_stop:.2f} (3% below cost), so the remaining lot can still reach the targets. Plan B - exit at about cost.")
+    tail = [suggest,
+            "Past data (paper): trades that were 8%+ up before Target 1 and then fell back to cost hit the full stop about 36% of the time and still reached Target 1 about 27%.",
             "<b>Your call.</b> The bot keeps its plan and stoploss unchanged."]
     return "\n".join(head + ([""] + list(diag_lines) + [""] if diag_lines else []) + tail)
 
