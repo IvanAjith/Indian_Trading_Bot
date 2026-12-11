@@ -188,6 +188,23 @@ def format_caution_message(position, price: float, diag_lines=None) -> str:
     return "\n".join(head + ([""] + list(diag_lines) + [""] if diag_lines else []) + tail)
 
 
+def format_giveback_message(position, price: float, peak: float, peak_clock: str = "", diag_lines=None) -> str:
+    """Profit-giveback note: the trade was well in profit before Target 1 and has come back to about cost. Message only - plan and stop unchanged."""
+    contract = f"{position.symbol} {_format_expiry_short(position.expiry)} {fmt_strike(position.strike)} {position.option_type}"
+    peak_pct = (peak / position.entry - 1) * 100
+    now_pnl = round((price - position.entry) * position.lot_size, 2)
+    sl_loss = round((position.stoploss - position.entry) * position.lot_size, 2)
+    head = [
+        "\U0001F514 <b>PROFIT GIVEBACK - protect your cost?</b>",
+        f"{contract}: peaked at ₹{peak:.2f} (+{peak_pct:.0f}% above your entry ₹{position.entry:.2f})"
+        + (f" around {peak_clock}" if peak_clock else "") + f", now back to ₹{price:.2f} (Target 1 ₹{position.target1:.2f} was not reached).",
+        f"Exit now: about {_money(now_pnl)} per lot. Exit at your entry ₹{position.entry:.2f}: about ₹0 per lot (before charges). "
+        f"If it keeps falling to the stoploss ₹{position.stoploss:.2f}: about {_money(sl_loss)} per lot."]
+    tail = ["Past data (paper): trades that were 8%+ up before Target 1 and then fell back to cost hit the full stop about 36% of the time and still reached Target 1 about 27%.",
+            "<b>Your call.</b> The bot keeps its plan and stoploss unchanged."]
+    return "\n".join(head + ([""] + list(diag_lines) + [""] if diag_lines else []) + tail)
+
+
 def _money(x: float) -> str:
     if abs(x) < 0.005:
         return "₹0.00"

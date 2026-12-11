@@ -41,7 +41,7 @@ def _extremes(pos, spot_now):
     return best, worst
 
 
-def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None) -> list:
+def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None, mode="caution") -> list:
     """Return a list of HTML lines (empty if there is not enough data). Every input may be missing; it then skips that part."""
     ctx = pos.context or {}
     entry_spot = ctx.get("spot")
@@ -61,7 +61,16 @@ def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None) -
     lines.append(f"<b>What the stock is doing</b> ({pos.symbol}): ₹{_fmt(entry_spot)} at entry → ₹{_fmt(spot_now)} now "
                  f"({move:+.2f}%, {'about flat' if abs(fav) < 0.1 else ('with the trade' if fav > 0 else 'AGAINST the trade')}; the trade needs it to go {side_word}).")
     # --- cause: stock against, flat, or with us
-    if fav <= -0.25:
+    if mode == "giveback":
+        if fav <= -0.1:
+            cause = (f"The stock has moved back through your entry level ({abs(fav):.2f}% {against_word} against you) - the early move has failed "
+                     "and reversed.")
+        elif fav < 0.15:
+            cause = ("The stock has given back its early move and is hovering around your entry level - the momentum has gone, and time decay "
+                     "now works against the option.")
+        else:
+            cause = (f"The stock is still {fav:.2f}% in your favour, but the option has lost its gains - falling IV / time decay, not direction.")
+    elif fav <= -0.25:
         cause = (f"The stock has moved {abs(fav):.2f}% {against_word} against you while the option lost {drop:.1f}% - "
                  "the loss comes from the stock reversing, not just from time.")
     elif fav < 0.1:
@@ -121,13 +130,18 @@ def diagnose(pos, price, spot_now=None, intraday_now=None, nifty_now_pct=None) -
     # --- reading
     if fav <= -0.25 and fails >= 2:
         key = "confirming"
-        verdict = "Reading: the stock is confirming the loss (reversal). Exiting early is the safer side."
+        verdict = ("Reading: the stock has reversed. Exiting around cost is the safer side." if mode == "giveback"
+                   else "Reading: the stock is confirming the loss (reversal). Exiting early is the safer side.")
     elif fav >= -0.1 and fails <= 1:
         key = "bleed"
-        verdict = "Reading: the stock has NOT turned; mainly premium bleed. The setup is intact but needs a stock move soon - your call."
+        verdict = ("Reading: the stock has not reversed, but the momentum has faded and the stop is far below - protecting cost is your call."
+                   if mode == "giveback" else
+                   "Reading: the stock has NOT turned; mainly premium bleed. The setup is intact but needs a stock move soon - your call.")
     else:
         key = "mixed"
-        verdict = "Reading: mixed - the stock is leaning against you but not decisively. Watch the next 5-10 minutes; the stop still protects you."
+        verdict = ("Reading: mixed - the stock is leaning against you but not decisively. If you want to protect cost, do it now; the stop is far below."
+                   if mode == "giveback" else
+                   "Reading: mixed - the stock is leaning against you but not decisively. Watch the next 5-10 minutes; the stop still protects you.")
     lines.append(f"<i>{verdict}</i>")
     lines.summary = {"reading": key, "stock_move_pct": round(move, 2), "in_favour_pct": round(fav, 2), "checks_failed": fails, "checks": checks,
                      "flipped": flipped, "rejected_at_level": rejected, "option_drop_pct": round(drop, 1)}

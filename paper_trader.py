@@ -83,6 +83,10 @@ class PaperPosition:
     dip_marks: dict = field(default_factory=dict)   # {"5": "HH:MM:SS", ...}: when the premium first fell this many % below entry (journal only)
     caution_at: str = ""          # clock time of the early caution (premium CAUTION_DROP_PCT% below entry before Target 1)
     caution_price: float = 0.0
+    giveback_at: str = ""         # clock time of the profit-giveback note (was >= GIVEBACK_MIN_PEAK_PCT% up before T1, now back near cost)
+    giveback_price: float = 0.0
+    giveback_peak: float = 0.0     # the highest premium seen before the giveback
+    giveback_reading: dict = None
     caution_reading: dict = None   # the underlying's live reading at the caution (stock move, checks failed, verdict) - journal only
     t1_at: str = ""              # when Target 1 was first reached
     t1_price: float = 0.0        # price seen when Target 1 was first reached (for the "sell all at T1" comparison)
@@ -138,7 +142,7 @@ class PaperPosition:
 
 
 class PaperTradingAccount:
-    def __init__(self, starting_capital: float = None, log_file: str = None, on_fill=None, on_t1=None, on_caution=None):
+    def __init__(self, starting_capital: float = None, log_file: str = None, on_fill=None, on_t1=None, on_caution=None, on_giveback=None):
         """on_fill, if given, is called as on_fill(position, level, lots, price)
         every time a target/stoploss/time-exit fill happens - main.py wires
         this to send a Telegram message. Kept as an optional callback so
@@ -149,6 +153,7 @@ class PaperTradingAccount:
         self.shadow_positions: list[PaperPosition] = []   # silent trades (never shown in /trades or the totals)
         self.on_fill = on_fill
         self.on_t1 = on_t1   # on_t1(position, price): called once when Target 1 is first reached
+        self.on_giveback = on_giveback   # on_giveback(position, price): once per trade that was well in profit before T1 and is back near cost (message only)
         self.on_caution = on_caution   # on_caution(position, price): once per alerted trade when it is CAUTION_DROP_PCT% down before T1 (message only)
         self.after_exit: dict = {}   # learning only: what the premium did AFTER a trade closed (see note_after_exit)
         self._ensure_log_header()
@@ -301,6 +306,28 @@ class PaperTradingAccount:
         except Exception:
             pass
 
+    def _watch_giveback(self, pos, ltp: float, now):
+        """Once per trade: it reached at least GIVEBACK_MIN_PEAK_PCT% profit before Target 1 and the premium is now back within GIVEBACK_NEAR_COST_PCT% of
+        the entry. Message only - the bot keeps its plan and stop."""
+        try:
+            if not getattr(config, "GIVEBACK_ENABLED", False) or pos.entry <= 0 or pos.giveback_at or pos.t1_price > 0 or pos.t1_alerted:
+                return
+            peak = pos.peak_price
+            if (peak / pos.entry - 1) * 100 < config.GIVEBACK_MIN_PEAK_PCT:
+                return
+            if ltp > pos.entry * (1 + config.GIVEBACK_NEAR_COST_PCT / 100) or ltp <= pos.stoploss:
+                return
+            if now.strftime("%H:%M") >= config.FORCE_EXIT_TIME:
+                return
+            pos.giveback_at, pos.giveback_price, pos.giveback_peak = now.strftime("%H:%M:%S"), round(float(ltp), 2), round(float(peak), 2)
+            if self.on_giveback and not pos.shadow:
+                try:
+                    self.on_giveback(pos, ltp)
+                except Exception as exc:
+                    print(f"[paper_trader] on_giveback callback failed (not fatal): {exc}")
+        except Exception:
+            pass
+
     def note_spot(self, pos, spot: float):
         """Record the underlying's price on an open trade (about once a minute) so the journal can later test stops based on the stock itself."""
         try:
@@ -330,6 +357,7 @@ class PaperTradingAccount:
             pos.trough_price = current_ltp if pos.trough_price <= 0 else min(pos.trough_price, current_ltp)
 
             self._watch_dip(pos, current_ltp, now)
+            self._watch_giveback(pos, current_ltp, now)
 
             # Full stoploss on the remaining quantity takes priority.
             if current_ltp <= pos.stoploss:
