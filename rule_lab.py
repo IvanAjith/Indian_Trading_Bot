@@ -272,7 +272,7 @@ def _alert_set(rows, cand=None):
     for i, r in enumerate(rows):
         if r.get("manual") or (r.get("entry_clock") or "") >= cutoff:
             continue
-        if cap and (r.get("entry") or 0) * (r.get("lot_size") or 0) > cap:
+        if cap and (r.get("entry") or 0) * (r.get("lot_size") or 0) > cap * (1 + config.PAPER_SLIPPAGE_PCT / 100.0):
             continue          # the live over-budget rule: a one-lot cost above the cap is never alerted
         score = live_score(r) + (cand["delta"](r) if cand else 0.0)
         if score < config.ALERT_SCORE or (cand and not cand["gate"](r)):
