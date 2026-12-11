@@ -116,13 +116,15 @@ def index_trigger_table(rows: list) -> list:
         wins = sum(1 for r in sub if (r.get("a_pnl") or 0) > 0)
         t1 = sum(1 for r in sub if r.get("t1_reached"))
         ent = sorted((r.get("entry_clock") or "") for r in sub if r.get("entry_clock"))
+        over = sum(1 for r in sub if r.get("over_budget_tracked"))
+        sym = f"{sym} (over budget, data only)" if over == n else (f"{sym} (part over budget)" if over else sym)
         L.append(f"| {sym} | {trig} | {'puts' if side == 'PE' else 'calls'} | {n} | {100 * wins // n}% | {t1} ({100 * t1 // n}%) | "
                  f"{_money(sum(r.get('a_pnl') or 0 for r in sub))} | {_money(sum(r.get('b_pnl') or 0 for r in sub))} | {ent[len(ent) // 2] if ent else '-'} |")
     for trig in sorted({r.get("trigger") for r in rows if r.get("trigger")}):
         sub = [r for r in rows if r.get("trigger") == trig]
         L.append(f"| all | {trig} | both | {len(sub)} | {100 * sum(1 for r in sub if (r.get('a_pnl') or 0) > 0) // len(sub)}% | "
                  f"{sum(1 for r in sub if r.get('t1_reached'))} | {_money(sum(r.get('a_pnl') or 0 for r in sub))} | {_money(sum(r.get('b_pnl') or 0 for r in sub))} | |")
-    L += ["", "> Paper trades on the at-the-money NIFTY/BANKNIFTY/FINNIFTY contract, one per index, trigger and side per day. Tiny samples: a hint only.", ""]
+    L += ["", "> Paper trades on the at-the-money NIFTY/BANKNIFTY/FINNIFTY contract, one per index, trigger and side per day. BANKNIFTY/FINNIFTY lots cost over the Rs 20,000 budget, so those rows are data only (Plan A/B rupees there are far larger than a Rs 50,000 account could take). Tiny samples: a hint only.", ""]
     return L
 
 
@@ -283,3 +285,72 @@ def trailing_last_lot(journal_dir: str, day: str, rows_all: list = None, trails=
             shown.append(f"{x['symbol']} {_money(g)}")
         L.append(f"- Trail {tr:g}% from the peak: {len(rows)} trade(s), last lot would have made {_money(gain)} more/less than the fixed exit ({', '.join(shown[:6])}).")
     return L + ["> Few trades: a hint only. Gains are for the one lot that would have trailed.", ""]
+
+
+def day_limit_log_table(journal_dir: str) -> list:
+    """Backend log of the daily-limit ideas (journal/daylimits-<date>.jsonl, written by day_limits.record from 14 Dec): for each day, when the old fixed
+    +5,000 lock level, the protect conditions and the loss limits were first met, and where the day ended - so every limit idea can be judged later."""
+    import glob
+    import json
+    import os
+    L = ["## Daily limit log (backend; notes are information only)", ""]
+    files = sorted(glob.glob(os.path.join(journal_dir or "", "daylimits-*.jsonl")))
+    if not files:
+        return L + ["- no daily-limit log yet (starts 14 Dec)", ""]
+    L += ["| Day | Plan | Fixed lock level first met | Protect first met (3+ T1, day up 3,000+, trade open) | Loss limit (closed) | Day high | Day end |", "|---|---|---|---|---|---|---|"]
+    for f in files[-10:]:
+        rows = []
+        with open(f, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    rows.append(json.loads(line))
+                except ValueError:
+                    pass
+        if not rows:
+            continue
+        day = rows[0].get("date")
+        for plan in ("A", "B"):
+            at = {}
+            for r in rows:
+                for e in r.get("events") or []:
+                    if e.startswith(plan + "_"):
+                        at.setdefault(e[2:], r["time"][:5])
+            hi = max(rows, key=lambda r: r.get(plan, 0))
+            L.append(f"| {day} | {plan} | {at.get('lock', '-')} | {at.get('protect', '-')} | {at.get('loss_closed', '-')} | "
+                     f"{_money(hi.get(plan, 0))} at {hi['time'][:5]} | {_money(rows[-1].get(plan, 0))} |")
+    return L + [""]
+
+
+def score_trail_table(journal_dir: str) -> list:
+    """Data-only look at the score trail (journal/scores-<date>.jsonl, from 14 Dec): for stocks that reached 70, when they first scored 60 / 65 / 70,
+    i.e. how much lead time a rising score would have given before the alert. Used to test 'alert when the score is rising' ideas later."""
+    import glob
+    import json
+    import os
+    L = ["## Score trail (data only: how early a rising score could have flagged the alerts)", ""]
+    files = sorted(glob.glob(os.path.join(journal_dir or "", "scores-*.jsonl")))
+    if not files:
+        return L + ["- no score trail yet (starts 14 Dec)", ""]
+    L += ["| Day | Stocks that reached 70 | Median minutes from first 60 to 70 | From first 65 to 70 | Stocks that reached 65-69 and never 70 |", "|---|---|---|---|---|"]
+    def mins(t):
+        return int(t[:2]) * 60 + int(t[3:5])
+    for f in files[-10:]:
+        first = {}
+        top = {}
+        for line in open(f, encoding="utf-8"):
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            k = (d["s"], d["b"])
+            top[k] = max(top.get(k, 0), d["sc"])
+            for lvl in (60, 65, 70):
+                if d["sc"] >= lvl:
+                    first.setdefault((k, lvl), d["t"])
+        reached = [k for k, v in top.items() if v >= 70]
+        g60 = sorted(mins(first[(k, 70)]) - mins(first[(k, 60)]) for k in reached if (k, 60) in first)
+        g65 = sorted(mins(first[(k, 70)]) - mins(first[(k, 65)]) for k in reached if (k, 65) in first)
+        near = sum(1 for k, v in top.items() if 65 <= v < 70)
+        med = lambda xs: (f"{xs[len(xs) // 2]} min" if xs else "-")
+        L.append(f"| {os.path.basename(f)[7:17]} | {len(reached)} | {med(g60)} | {med(g65)} | {near} |")
+    return L + [""]

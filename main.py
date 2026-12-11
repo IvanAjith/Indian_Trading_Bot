@@ -480,9 +480,13 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                                            trigger_reasons=[f"index trigger {name} ({state.lower()}): day {change:+.2f}%, price "
                                                             f"{'above' if ctx_i.get('above_vwap') else 'below'} VWAP"])
                 idea_t = build_trade_idea(snap_i, fake)
-                if not idea_t or _over_budget(idea_t.entry, idea_t.lot_size):
+                if not idea_t:
                     continue
-                idea_t.context.update({"variant": "index_trigger", "trigger": name, "entry_clock": dt.datetime.now().strftime("%H:%M"),
+                # 11 Dec 2026 meeting: over-budget index contracts (BANKNIFTY/FINNIFTY, ~Rs 35,000+ a lot) are tracked too - silent data only,
+                # tagged so they are never read as tradable on the Rs 20,000-per-lot budget
+                over = _over_budget(idea_t.entry, idea_t.lot_size)
+                idea_t.context.update({"variant": "index_trigger", "trigger": name, "over_budget_tracked": bool(over),
+                                       "entry_clock": dt.datetime.now().strftime("%H:%M"),
                                        "intraday": ctx_i, "regime": row, "why_shadow": "silent index trigger test"})
                 regime["trig_opened"].add(key)
                 if account.open_trade(idea_t, shadow=True) is not None:
@@ -907,6 +911,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 if ltp:
                     account.note_after_exit(sym, otype, strike, expiry, ltp)
             account.flush_after_exit()
+            day_limits.record(account, state)
             if config.TELEGRAM_ENABLED:
                 msg = day_limits.check(account, state)
                 if msg:
@@ -1205,6 +1210,20 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
 
             new_ideas = []
             after_cutoff = bool(config.NO_ALERTS_AFTER) and now.strftime("%H:%M") >= config.NO_ALERTS_AFTER
+            if getattr(config, "SCORE_TRAIL_ENABLED", False):
+                try:                              # data only: each stock's score trail (changes of 1+ point) from SCORE_TRAIL_MIN up
+                    trail = state.setdefault("score_trail_last", {})
+                    with open(os.path.join(config.JOURNAL_DIR, f"scores-{today.isoformat()}.jsonl"), "a", encoding="utf-8") as fh:
+                        for r in ranked:
+                            if r.score < config.SCORE_TRAIL_MIN or r.bias == "NEUTRAL" or r.symbol in config.INDEX_UNIVERSE:
+                                continue
+                            key = f"{r.symbol}|{r.bias}"
+                            if abs(trail.get(key, -99) - r.score) < 1.0:
+                                continue
+                            trail[key] = r.score
+                            fh.write(json.dumps({"t": now.strftime("%H:%M"), "s": r.symbol, "b": r.bias[0], "sc": round(r.score, 1)}) + "\n")
+                except Exception as exc:
+                    print(f"[monitor] score trail failed (not fatal): {exc}")
             for r in ranked:                      # best score first
                 if r.score < config.ALERT_SCORE or after_cutoff:
                     _track_silently(r)            # below the alert score, or too late in the day: no alert,

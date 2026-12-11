@@ -216,6 +216,7 @@ def split(rows):
     return ([r for r in rows if r.get("alerted", True)], [r for r in rows if not r.get("alerted", True)])
 
 
+JOURNAL_DIR = ""
 TRIGGER_ROWS = []     # set by main(): the silent index-trigger trades (kept out of all_rows)
 
 
@@ -265,6 +266,8 @@ def render(week_rows, all_rows, period: str) -> str:
         import change_review
         L += [""] + change_review.markdown(all_rows) + change_review.real_money_checklist(all_rows)
         L += change_review.index_trigger_table(TRIGGER_ROWS)
+        L += change_review.day_limit_log_table(JOURNAL_DIR)
+        L += change_review.score_trail_table(JOURNAL_DIR)
     except Exception as exc:
         L += ["", f"(release comparison unavailable: {exc})"]
     mw = missed_winners(all_rows)
@@ -346,8 +349,9 @@ def main():
     today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
     start = today - dt.timedelta(days=args.days - 1)
     all_rows = load(args.journal_dir)
-    global TRIGGER_ROWS
+    global TRIGGER_ROWS, JOURNAL_DIR
     TRIGGER_ROWS = load(args.journal_dir, triggers=True)
+    JOURNAL_DIR = args.journal_dir
     week_rows = [r for r in all_rows if start.isoformat() <= r.get("date", "") <= today.isoformat()]
     period = f"{start:%d %b} to {today:%d %b %Y}"
     print(f"[weekly_review] {len(week_rows)} trades this period, {len(all_rows)} in total")

@@ -380,6 +380,16 @@ DAY_LIMIT_A_CAPITAL, DAY_LIMIT_A_LOCK, DAY_LIMIT_A_LOSS = 100000, 5000, 8000    
 # marks. Tried from 10 Dec 2026 after the 9 Dec replay; reviewed at the 11 Dec meeting. Set False to count open marks as well.
 DAY_LIMIT_LOSS_ON_CLOSED = True
 DAY_LIMIT_B_CAPITAL, DAY_LIMIT_B_LOCK, DAY_LIMIT_B_LOSS = 50000, 5000, 5000
+# 11 Dec 2026 meeting (decision 4): the fixed profit-lock note is replaced by a PROTECT note: once DAY_PROTECT_MIN_T1_HITS alerted trades have
+# reached Target 1 today, the day is at least DAY_PROTECT_MIN_PNL up, and a trade is still open, you get one note per plan saying to bank it
+# (replay 26 Nov-11 Dec, in-sample: Plan B +30,993 vs +28,995 for the fixed lock vs +24,745 for no limit). "lock" brings back the fixed +5,000 note.
+DAY_LIMIT_PROFIT_MODE = "protect"
+DAY_PROTECT_MIN_T1_HITS = 3
+DAY_PROTECT_MIN_PNL = 3000
+# Score trail (11 Dec 2026 meeting, DATA ONLY): journal/scores-<date>.jsonl records each stock's score (and bias) from SCORE_TRAIL_MIN upwards whenever it
+# changes by 1 point or more, so we can later test "score rising towards 70" ideas for catching the earlier call. Changes no alert.
+SCORE_TRAIL_ENABLED = True
+SCORE_TRAIL_MIN = 55.0
 TRADING_DAYS_PER_MONTH = 21
 
 # ---- Charges estimate (LOGGING ONLY: adds est_charges / net P&L to the journal and the review; changes no trade) ----
