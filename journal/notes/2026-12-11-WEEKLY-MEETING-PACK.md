@@ -54,7 +54,7 @@ Candidate C: gate + index triggers as ALERTS (NIFTY only) - needs 2+ weeks of si
 ## 7. Money if applied (paper, before charges unless stated)
 - Week 7-11 Dec: 42 alerts; A +25,208 (+600/trade); B +15,306 (+364/trade, after charges +12,082); 17 losing trades averaging -3,770 (A) vs 25 winners averaging +3,572.
 - Plan B on Rs 50,000 (capital timing): took 36 of 42 alerts, +15,118 (the 6 skipped netted +189); Rs 1 lakh: 42 of 42, +15,306. Rs 50,000 is enough.
-- Month (21 trading days) scenarios, Plan B after about 4% charges: this week repeats ~ +64k gross (not a plan); December-to-date average (9 days) ~ -5k; a week like 1-4 Dec ~ -90k. Plan A: +105k / +16k / -77k. Range is wide; the 9-day average (A +767/day, B -224/day) is the honest centre.
+- Month (21 trading days) scenarios, Plan B after about 4% charges: this week repeats ~ +64k gross (not a plan); December-to-date average (9 days) ~ -5k; a run like 1-4 Dec ~ -91k. Plan A: +106k / +16k / -96k. Range is wide; the 9-day average (A +767/day, B -224/day) is the honest centre.
 - No live change recommended, so the projection is unchanged by this meeting; shadow candidates change Plan A by +4k to +7k for the week and Plan B by -2k.
 ## 8. Decisions for today (with trade-offs)
 1. Keep the gate strict and change nothing live this week (recommended) vs flat zone / cutoff / tilt (in-sample, conflicting).
