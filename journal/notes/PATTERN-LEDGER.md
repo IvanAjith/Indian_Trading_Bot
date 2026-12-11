@@ -43,3 +43,11 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - NIFTY-down day: all 5 alerts were puts, 0 T1; 4 of 5 silent T1 winners were puts - direction right, timing late.
 - SAIL PE score 86 at 09:36 stopped out: a score does not guarantee follow-through (no score edge).
 - Index triggers (out-of-sample, written before 10 Dec): NIFTY bearish vwap_flip 10:18, range_break 10:29, prev_level_break 12:50 all had 0.37-0.6% favourable spot move by the close (proxy T1). BANKNIFTY mixed. Tracker not yet live.
+
+## Update 11 Dec 2026 (326 trades; week 7-11 Dec = 42 alerts)
+- Time: before 11:00 11 of 14 alerts reached T1 (A +36.9k); 11:00-13:00 4 of 18 (A -15.0k); after 13:00 4 of 10. REPLICATED (early window), mid-day weakest.
+- Side: week calls 17 of 30 T1, puts 2 of 12 (both 11 Dec) - single-week.
+- Silent earlier vs alert later: 25 pairs, avg gap 74 min, 17 vs 10 reached T1 - SELECTION-BIASED; lowering the score to 65 before 11:00 replays worse (A +10.3k vs +22.1k).
+- Index triggers 11 Dec (NIFTY only, others over budget): whipsaw day, net A -1,069 / B -1,098; call range_break +9,243.
+- Caution readings: 3 of 3 matched outcomes (confirming -> stop, mixed -> loss, bleed -> T1) - tiny n.
+- Giveback: VMM peak +6.6% < 8% so no fire.

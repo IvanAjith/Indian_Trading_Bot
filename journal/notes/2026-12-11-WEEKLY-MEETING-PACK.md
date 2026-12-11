@@ -1,0 +1,65 @@
+# Weekly meeting pack - Friday 11 Dec 2026 (standing 8-part format)
+Live since 7 Dec: strict NIFTY gate (stock alerts). One live change per week. Everything else below is shadow/message-only. All money is paper, before charges unless stated.
+
+## 1. What we learned (26 Nov - 11 Dec; release 2026-12-07-nifty-gate)
+| Group | Alerts | Win % | T1 % | Plan A | Plan B | Plan B after est. charges |
+|---|---|---|---|---|---|---|
+| Before 7 Dec release (50 alerts, 26 Nov - 4 Dec) | 50 | 40% | 28% | -27,895 | -24,591 | n/a |
+| Since the gate (7-11 Dec) | 42 | 60% | 45% | +25,208 | +15,306 | +12,082 |
+Days since the gate (A / B): 7 Dec +9,496 / +2,999; 8 Dec +18,602 / +11,252; 9 Dec -13,587 / -5,367; 10 Dec -7,607 / -3,804; 11 Dec +18,304 / +10,225.
+December to date (1-11 Dec, 77 alerts): Plan A +6,901, Plan B -2,020 (before charges). 1-4 Dec (35 alerts) A -18,306 / B -17,327; 7-11 Dec (42 alerts) A +25,208 / B +15,306.
+- Gate scoreboard: silent trades the gate blocked (5 would-be alerts): win 40%, A -321, B -2,957, so it saved about nothing. Lab replay with the gate lifted over 7-11 Dec: +6,729 A / +568 B better. Net effect of the gate this week is roughly neutral, not a clear win.
+- Sector (logged only): no consistent effect (reversed 8 Dec, mixed since).
+- Daily limit notes: 11 Dec Plan A hit +5,000 at 10:28 and Plan B at 10:46; the day ended A +18,304 / B +10,225 (A peaked +23,415 at 13:16, so locking at +5,000 would have given up about 13k). 9 and 10 Dec: open dips crossed the old loss limit at 14:17 on 10 Dec while the day recovered; the closed-trades-only loss limit would not have fired.
+- Real-money checklist: 2 of 4 measured criteria met (win 60% / T1 45%, worst week +12,082); weeks 1 of 4 and alerts 42 of 80 still to go.
+
+## 2. Winners vs losers (7-11 Dec alerts, 42)
+- Time of entry: before 11:00 14 alerts, 11 reached T1, A +36,926; 11:00-13:00 18 alerts, 4 T1, A -15,001; 13:00 onward 10 alerts, 4 T1, A +3,282. The mid-day window is the weak one; the afternoon was mixed (INDIGO, HINDPETRO and FORCEMOT won on 11 Dec).
+- Side: calls 30 alerts, 17 reached T1, A +36,253; puts 12 alerts, 2 reached T1 (both on 11 Dec), A -11,046. Puts failed on 9 and 10 Dec even on a down NIFTY day (timing late).
+- Stocks that win fast: 11 Dec SWIGGY, KARURVYSYA, PIIND reached T2 within 20-40 minutes. Stops come from trades that never get going (VMM peaked only +6.6%).
+- What does not separate: alert score (74-86 lost too, SAIL 86), sector, RSI, volume.
+## 3. Silent winners vs losers
+- 7-11 Dec silent trades: 60-65 band 31 of 90 reached T1 (34%), 65-70 band 6 of 23 (26%); alerted 45%. No score edge inside the silent set.
+- 11 Dec silent winners (9 of 31): HINDPETRO CE 11:50 (+11,421 vs the alert at 13:09, +2,207), INDIGO CE 12:57 (+8,520 vs alert 14:28, +3,039), KARURVYSYA PE 10:12 (+8,230), PATANJALI PE 13:12 (+5,482), SUPREMEIND PE 10:03, PIIND PE 10:08, ADANIENT PE, CONCOR PE, EICHERMOT CE.
+- Same stock/side/day pairs (silent earlier, then alerted), 7-11 Dec: 25 pairs, average gap 74 minutes; the silent earlier trade reached T1 in 17 (68%), the later alert in 10 (40%); Plan A +54,518 vs +10,794. This is a SELECTION effect (we only see pairs that later alerted). The test that matters is the rule replay: lowering the alert score to 65 before 11:00 gave 44 alerts, A +10,269 vs live +22,147 - worse. So do NOT lower the threshold.
+### 3b. Pattern ledger (REPLICATED / single-day / no edge)
+- REPLICATED: trades with NIFTY (gate basis); the early-morning window (before 11:00) wins more than 11:00-13:00 (11 of 14 T1 vs 4 of 18 this week); silent entries earlier than the alert reach T1 more often (selection-biased).
+- Single-day / mixed: sector, puts vs calls (puts 2 of 12 this week, both on 11 Dec), cheap contracts, expiry day.
+- NO EDGE: score band, RSI, volume, OI, sector.
+
+## 4. Recommendations
+1. Keep the strict NIFTY gate as is. Flat-zone 0.2% replay: +9,384 A over 7-11 Dec but 25,510 vs 51,251 over all 12 days (it loses 1-4 Dec by ~35k), so it is fitted to one week. Retest next week.
+2. Do not lower the alert threshold or promote heads-ups (replay worse; selection effect).
+3. No time-of-day rule yet: tilt +3,908 A / -1,985 B, morning-only +7,169 A / -1,545 B, 13:00 cutoff -3,283 A (week replay). Mixed between Plan A and B; keep in shadow.
+4. Index triggers: keep silent tracking; allow BANKNIFTY/FINNIFTY paper trades even over the Rs 20,000 per-lot budget (data only) - today only NIFTY could open because the other two cost 35k+ per lot.
+5. Caution: keep as message; do not tighten yet. 38 cautions (alerted + silent): 18 hit the stop, 5 reached T1; exit-at-caution Plan B +2,753 overall but -1,930 on the 6 alerted ones.
+6. Giveback note (8% peak, back to cost): merged, starts 14 Dec; VMM today peaked +6.6%, so it would NOT have fired (at 6% it saves ~770, at 5% ~3,900 but fires far more often). Keep 8%.
+7. Closed-trades-only loss limit: keep for another week.
+## 5. Earlier discussions: still valid?
+| Item | Status |
+|---|---|
+| NIFTY gate (strict) | Keep - roughly neutral this week, helped 9-10 Dec, cost on 11 Dec |
+| Time tilt (shadow) | Mixed; not promoted |
+| Heads-ups traded | No (no edge) |
+| Lower alert threshold | No (replay worse) |
+| 13:00 / 14:00 cutoff | Too early (13 out-of-sample alerts) |
+| Caution -8% message | Keep as message |
+| Sector reference | No consistent effect |
+| Silent regime trades | Replaced by index triggers (silent) |
+| Real money Feb/Mar | Unchanged; 4 weeks and 80 alerts needed |
+## 6. Combinations that could go live next session (one change per week)
+Candidate A: keep gate; add nothing (cleanest, my recommendation).
+Candidate B: gate + 13:00 cutoff (week replay A 18,864 vs 22,147; all-days 55,948 vs 51,251): mixed, not supported.
+Candidate C: gate + index triggers as ALERTS (NIFTY only) - needs 2+ weeks of silent data; 11 Dec NIFTY trigger trades: prev_level_break put +803, vwap_flip put -5,513, range_break put -5,602, range_break call +9,243 (net A -1,069, B -1,098): whipsaw day.
+## 7. Money if applied (paper, before charges unless stated)
+- Week 7-11 Dec: 42 alerts; A +25,208 (+600/trade); B +15,306 (+364/trade, after charges +12,082); 17 losing trades averaging -3,770 (A) vs 25 winners averaging +3,572.
+- Plan B on Rs 50,000 (capital timing): took 36 of 42 alerts, +15,118 (the 6 skipped netted +189); Rs 1 lakh: 42 of 42, +15,306. Rs 50,000 is enough.
+- Month (21 trading days) scenarios, Plan B after about 4% charges: this week repeats ~ +64k gross (not a plan); December-to-date average (9 days) ~ -5k; a week like 1-4 Dec ~ -90k. Plan A: +105k / +16k / -77k. Range is wide; the 9-day average (A +767/day, B -224/day) is the honest centre.
+- No live change recommended, so the projection is unchanged by this meeting; shadow candidates change Plan A by +4k to +7k for the week and Plan B by -2k.
+## 8. Decisions for today (with trade-offs)
+1. Keep the gate strict and change nothing live this week (recommended) vs flat zone / cutoff / tilt (in-sample, conflicting).
+2. Allow over-budget BANKNIFTY/FINNIFTY silent tracking for the triggers (data only) - yes/no.
+3. Giveback threshold 8% (keep) vs 6%.
+4. Caution at -8%: keep as message.
+5. Daily limits: keep +5,000 / -8,000 (A) and +-5,000 (B), closed-only loss counting.
+6. Next meeting 18 Dec.
