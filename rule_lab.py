@@ -183,6 +183,14 @@ CANDIDATES = [
     {"name": "lift_nifty_gate", "proposed": "2026-12-04",
      "desc": "UNDO the live NIFTY-direction gate (4 Dec): shows what the gate blocks - positive 'better' here means the gate is costing money",
      "delta": lambda r: 0.0, "gate": lambda r: True, "lifts_nifty_gate": True},
+    {"name": "nifty_flat_zone_0_2", "proposed": "2026-12-11",
+     "desc": "replace the strict NIFTY gate by one with a flat zone: a stock call needs NIFTY at -0.2% or better, a put needs NIFTY at +0.2% or lower (NIFTY within 0.2% of yesterday's close blocks nothing)",
+     "delta": lambda r: 0.0, "lifts_nifty_gate": True,
+     "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
+                       ((r["nifty_chg_pct"] >= -0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0.2))},
+    {"name": "early_threshold_65", "proposed": "2026-12-11",
+     "desc": "before 11:00 the alert score is 65 instead of 70 (the silent calls tracked 74 minutes earlier than the alert reached T1 more often); the NIFTY gate still applies; later in the day the score stays 70",
+     "delta": lambda r: 5.0 if (r.get("entry_clock") or "") < "11:00" else 0.0, "gate": lambda r: True},
     {"name": "momentum_part_min_60", "proposed": "2026-11-27",
      "desc": "no alert unless the momentum part of the score is at least 60 (a thin daily trend cannot be carried over the line by volume alone); rows without score parts pass",
      "delta": lambda r: 0.0,
@@ -272,7 +280,7 @@ def _alert_set(rows, cand=None):
     for i, r in enumerate(rows):
         if r.get("manual") or (r.get("entry_clock") or "") >= cutoff:
             continue
-        if cap and (r.get("entry") or 0) * (r.get("lot_size") or 0) > cap:
+        if cap and (r.get("entry") or 0) * (r.get("lot_size") or 0) > cap * (1 + config.PAPER_SLIPPAGE_PCT / 100.0):
             continue          # the live over-budget rule: a one-lot cost above the cap is never alerted
         score = live_score(r) + (cand["delta"](r) if cand else 0.0)
         if score < config.ALERT_SCORE or (cand and not cand["gate"](r)):
