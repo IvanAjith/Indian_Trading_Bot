@@ -1,18 +1,42 @@
 {
-  "generated": "2026-12-05",
-  "trades": 166,
+  "generated": "2026-12-12",
+  "trades": 326,
   "suggestions": [
     {
       "type": "avoid",
+      "factor": "low_volume",
+      "evidence": "313 trades with 'volume was weak' won 43% vs 62% without (13 trades)",
+      "action": "Require a higher volume ratio before alerting (try 2x or more)."
+    },
+    {
+      "type": "avoid",
       "factor": "near_threshold",
-      "evidence": "151 trades with 'the score only just passed the threshold' won 38% vs 60% without (15 trades)",
+      "evidence": "292 trades with 'the score only just passed the threshold' won 42% vs 59% without (34 trades)",
       "action": "Consider a higher minimum score."
     },
     {
       "type": "avoid",
+      "factor": "quick_stop",
+      "evidence": "5 trades with 'the stop was hit within minutes of entry' won 0% vs 44% without (321 trades)",
+      "action": "Entry may have been at a spike; look at waiting for confirmation."
+    },
+    {
+      "type": "avoid",
       "factor": "oi_against",
-      "evidence": "8 trades with 'open interest built up AGAINST the trade's direction' won 12% vs 41% without (158 trades)",
+      "evidence": "10 trades with 'open interest built up AGAINST the trade's direction' won 10% vs 45% without (316 trades)",
       "action": "Do not count OI build-up that points the other way (a call with PUT build-up, a put with CALL build-up); require OI to agree with the direction."
+    },
+    {
+      "type": "favour",
+      "factor": "strong_volume",
+      "evidence": "5 trades with 'strong volume' won 60% vs 43% without (321 trades)",
+      "action": "Consider favouring (or requiring) this: e.g. a score bonus or a filter - needs your approval."
+    },
+    {
+      "type": "weak group",
+      "factor": "Strike type: index regime (silent test)",
+      "evidence": "15 trades, win rate 27% (overall 44%), average -₹2,895 per trade",
+      "action": "Consider skipping or tightening signals in this group (Strike type: index regime (silent test))."
     }
   ]
 }
