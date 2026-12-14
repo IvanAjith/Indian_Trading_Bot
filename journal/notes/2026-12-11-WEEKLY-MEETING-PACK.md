@@ -95,3 +95,6 @@ Protect (3 hits) fired on 5 of 10 days; saved 9 Dec (B +3,901 vs -5,367), cost 8
 - Replay (require NIFTY at least x% away in the trade's direction): x=0.1 60->48 alerts A 43,392->61,009 B 22,569->32,842; x=0.2 -> 40 alerts A 64,496 B 35,593; x=0.3 -> 30 alerts A 17,439 (too strict; noisy). In-sample, found after the fact; the two near-flat alerts in 30 Nov-4 Dec both won. Not changed live.
 - Added lab candidates nifty_dead_zone_0_1 and nifty_dead_zone_0_2 (replay only) - to be judged on new days at the Friday 18 Dec meeting (one live change per week).
 - Last three sessions: 9 Dec 3 of 12 reached T1, 10 Dec 0 of 5, 14 Dec about 1 of 11 (mid-session). To check tonight: data checks, failed 15-minute reads, stale quotes, NIFTY value at each alert.
+
+## 14 Dec session result (for 18 Dec)
+10 alerts, 2 T1, A -33,436 / B -16,881. Full detail: notes/2026-12-14-daily-report.md. Bug: daylimits-/scores- logs were not copied to journal-data (fixed on branch commit 1d97482, needs merge before Tue 15 Dec 09:15).

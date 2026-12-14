@@ -51,3 +51,10 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Index triggers 11 Dec (NIFTY only, others over budget): whipsaw day, net A -1,069 / B -1,098; call range_break +9,243.
 - Caution readings: 3 of 3 matched outcomes (confirming -> stop, mixed -> loss, bleed -> T1) - tiny n.
 - Giveback: VMM peak +6.6% < 8% so no fire.
+
+## Update 14 Dec 2026 (10 alerts, 2 T1, A -33,436)
+- NIFTY near flat (within 0.1%): now 18 alerts, 4 T1, A -38,448 (was 12 / 3 / -17,617). 0.1-0.2%: 10 alerts, 3 T1, A -7,024. STRENGTHENED (candidate: nifty_dead_zone_0_1 / _0_2); proposed mid-session 14 Dec.
+- Early window (before 11:00): 25 alerts, 16 T1 (64%); today 7 alerts, 2 T1. WEAKENED but still positive; depends on NIFTY not being flat.
+- Closed-trade loss note fired at 10:18/10:24 with 5 hours left; day kept falling (A -33,436 vs -4,615 if stopped). "Wait if time remains" NOT supported.
+- Bearish index range_break: NIFTY, BANKNIFTY, FINNIFTY all T1 (3 of 3, 14 Dec); bullish FINNIFTY 0 of 3. Single day.
+- Sector: no edge (two same-sector stocks both stopped).
