@@ -203,6 +203,16 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
                        ((r["nifty_chg_pct"] >= -0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0.2))},
+    {"name": "nifty_dead_zone_0_1", "proposed": "2026-12-14",
+     "desc": "no stock alert while NIFTY is flat: a call needs NIFTY at +0.1% or better and a put at -0.1% or lower (the strict gate lets a call through at +0.01% and a put at -0.01%; stock alerts with NIFTY within 0.1% of flat reached T1 3 of 12 times, Plan A -17,617)",
+     "delta": lambda r: 0.0, "lifts_nifty_gate": True,
+     "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
+                       ((r["nifty_chg_pct"] >= 0.1) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.1))},
+    {"name": "nifty_dead_zone_0_2", "proposed": "2026-12-14",
+     "desc": "same as nifty_dead_zone_0_1 with a 0.2% dead zone (stock alerts with NIFTY 0.1-0.2% from flat also did badly: 2 of 8 reached T1)",
+     "delta": lambda r: 0.0, "lifts_nifty_gate": True,
+     "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
+                       ((r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2))},
     {"name": "no_chase_10", "proposed": "2026-12-11",
      "desc": "no alert if the same stock and side was already tracked silently earlier today and the alert's premium is 10% or more above that first silent entry (the alert would be chasing a move that already happened: 0 of 4 such alerts reached T1 so far)",
      "delta": lambda r: 0.0, "gate": lambda r: True, "post": lambda rows, idx: _no_chase(rows, idx, 10.0)},
