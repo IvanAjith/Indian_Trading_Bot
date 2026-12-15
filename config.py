@@ -368,6 +368,11 @@ BLOCK_AGAINST_DAY_MOVE_PCT = 0.5
 # 24, 13 wins, +Rs 34,679 (Plan A); against NIFTY 26, 7 wins, -Rs 62,574; held in both the early and the late half of the week. Review after 2 weeks
 # (the lab candidate 'lift_nifty_gate' keeps measuring what the gate blocks). False = off.
 BLOCK_AGAINST_NIFTY = True
+# 16 Dec 2026 (15 Dec meeting follow-up, user decision): DEAD ZONE on the NIFTY gate. A stock CALL alerts only if NIFTY is at least +this % above
+# yesterday's close, a PUT only if NIFTY is at least this % below it; with NIFTY inside the band no stock alert goes out (the signal is still
+# paper-traded silently and logged as blocked_by "nifty_dead_zone"). Evidence (replay 30 Nov - 15 Dec, in-sample): stock alerts with NIFTY within 0.1% of
+# flat reached T1 6 of 28 times (Plan A -59,564); live 86 alerts -28,749 vs 45 alerts +41,627 with a 0.2% band. 0 = the old strict gate.
+NIFTY_DEAD_ZONE_PCT = 0.2
 
 # Release stamp (added 4 Dec 2026): written on every journal row so the weekly review can compare trades BEFORE and AFTER each set of changes.
 # Rows without a stamp are from before the stamps existed (26 Nov - 4 Dec). Change the tag whenever a weekly meeting changes a rule.
@@ -425,8 +430,8 @@ CAUTION_ENABLED = True
 CAUTION_DROP_PCT = 8.0
 CAUTION_MARKS = (5, 8, 12, 15)
 
-RELEASE_TAG = "2026-12-07-nifty-gate"
-RELEASE_NOTES = ("Strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
+RELEASE_TAG = "2026-12-16-dead-zone"
+RELEASE_NOTES = ("16 Dec: NIFTY dead zone of 0.2% on the gate (a call needs NIFTY >= +0.2%, a put <= -0.2%; NIFTY_DEAD_ZONE_PCT; blocked_by nifty_dead_zone). Before that, 7 Dec: strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
                  "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl); "
                  "time-of-day tilt in shadow mode (TIME_TILT_LIVE=False); one-per-day profit/loss limit message (day_limits.py); spot-path and "
                  "charges-estimate logging; silent index-regime trades off (readings still logged); early-caution message at -8% (message only) with dip-mark logging.")

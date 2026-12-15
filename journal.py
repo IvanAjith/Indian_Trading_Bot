@@ -86,7 +86,7 @@ def active_gates() -> list:
     if getattr(config, "BLOCK_AGAINST_DAY_MOVE_PCT", None):
         g.append(f"against_day_move_{config.BLOCK_AGAINST_DAY_MOVE_PCT:g}")
     if getattr(config, "BLOCK_AGAINST_NIFTY", False):
-        g.append("nifty_strict")
+        g.append(f"nifty_dead_zone_{config.NIFTY_DEAD_ZONE_PCT:g}" if getattr(config, "NIFTY_DEAD_ZONE_PCT", 0) else "nifty_strict")
     return g
 
 

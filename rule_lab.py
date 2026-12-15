@@ -46,7 +46,8 @@ def nifty_agrees(r):
     """True unless this is a stock trade against NIFTY's move today (strict: a call needs NIFTY >= 0, a put <= 0; no data passes)."""
     if not is_stock(r) or r.get("nifty_chg_pct") is None:
         return True
-    return (r["nifty_chg_pct"] >= 0) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0)
+    band = getattr(config, "NIFTY_DEAD_ZONE_PCT", 0.0) or 0.0       # the live gate: a call needs NIFTY >= +band, a put <= -band (0 = strict sign only)
+    return (r["nifty_chg_pct"] >= band) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -band)
 
 
 def moved_pct(r):
@@ -253,6 +254,10 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or (not _chop(r, 0.1) and (
          (r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2)))},
+    {"name": "strict_gate_no_dead_zone", "proposed": "2026-12-16",
+     "desc": "the OLD live gate (strict sign of NIFTY, no dead zone) - kept as a candidate so the lab keeps measuring what the 0.2% dead zone (live from 16 Dec) adds or costs",
+     "delta": lambda r: 0.0, "lifts_nifty_gate": True,
+     "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or ((r["nifty_chg_pct"] >= 0) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= 0))},
     {"name": "no_chase_10", "proposed": "2026-12-11",
      "desc": "no alert if the same stock and side was already tracked silently earlier today and the alert's premium is 10% or more above that first silent entry (the alert would be chasing a move that already happened: 0 of 4 such alerts reached T1 so far)",
      "delta": lambda r: 0.0, "gate": lambda r: True, "post": lambda rows, idx: _no_chase(rows, idx, 10.0)},
