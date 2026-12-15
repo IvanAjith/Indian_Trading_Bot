@@ -116,6 +116,38 @@ def _clock(r):
     return r.get("entry_clock") or "00:00"
 
 
+_NIFTY_PATH = {}        # date -> [(HH:MM, NIFTY day change %)], loaded by load_nifty_paths() from the journal's regime-<date>.jsonl files
+
+
+def load_nifty_paths(journal_dir):
+    """The NIFTY intraday path of each day (from the silent regime log), used only by replay candidates that need to know how NIFTY moved EARLIER today."""
+    import glob
+    import json
+    _NIFTY_PATH.clear()
+    for f in sorted(glob.glob(os.path.join(journal_dir or "", "regime-*.jsonl"))):
+        day = os.path.basename(f)[7:17]
+        pts = []
+        try:
+            for line in open(f, encoding="utf-8"):
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                if d.get("symbol") == "NIFTY" and d.get("day_change_pct") is not None and d.get("time"):
+                    pts.append((d["time"][:5], d["day_change_pct"]))
+        except OSError:
+            continue
+        _NIFTY_PATH[day] = pts
+
+
+def _chop(r, thr=0.1):
+    """True if, before this entry, NIFTY had already been at least +thr% AND at least -thr% versus yesterday's close today (a whipsaw day).
+    No NIFTY path for the day -> False (never blocks on missing data)."""
+    clk = r.get("entry_clock") or "99:99"
+    path = [c for t, c in _NIFTY_PATH.get(r.get("date"), []) if t <= clk]
+    return bool(path) and max(path) >= thr and min(path) <= -thr
+
+
 def _no_chase(rows, idx, pct):
     keep = set()
     for i in idx:
@@ -213,6 +245,14 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or
                        ((r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2))},
+    {"name": "no_chop_day_0_1", "proposed": "2026-12-15",
+     "desc": "no stock alert once NIFTY has already been both +0.1% and -0.1% versus yesterday's close earlier today (a whipsaw day; alerts after such swings reached T1 12 of 48 times, Plan A -80,892, against 19 of 38 on calm days; found after the fact, 12 days)",
+     "delta": lambda r: 0.0, "gate": lambda r: (not is_stock(r)) or not _chop(r, 0.1)},
+    {"name": "dead_zone_0_2_no_chop", "proposed": "2026-12-15",
+     "desc": "both ideas together: NIFTY at least 0.2% away from flat in the trade's direction AND no whipsaw so far today (replay 12 days: 27 alerts)",
+     "delta": lambda r: 0.0, "lifts_nifty_gate": True,
+     "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or (not _chop(r, 0.1) and (
+         (r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2)))},
     {"name": "no_chase_10", "proposed": "2026-12-11",
      "desc": "no alert if the same stock and side was already tracked silently earlier today and the alert's premium is 10% or more above that first silent entry (the alert would be chasing a move that already happened: 0 of 4 such alerts reached T1 so far)",
      "delta": lambda r: 0.0, "gate": lambda r: True, "post": lambda rows, idx: _no_chase(rows, idx, 10.0)},
@@ -513,6 +553,7 @@ def main():
     ap.add_argument("--telegram", action="store_true")
     args = ap.parse_args()
     rows = wr.load(args.journal_dir)
+    load_nifty_paths(args.journal_dir)
     if not rows:
         print("[rule_lab] the journal is empty - nothing to learn from yet.")
         return 0
