@@ -104,3 +104,10 @@ Keep running nifty_dead_zone_0_1 and nifty_dead_zone_0_2 in the lab (replay only
 
 ## 15 Dec session result (for 18 Dec)
 16 alerts, 3 T1, A -38,705 / B -20,197. Detail: notes/2026-12-15-daily-report.md. Live replay over 12 days now A -28,749 / B -14,509; dead zone 0.1 / 0.2: A +30,816 / +41,627; whipsaw-day filter (exploratory) A +60,003 (40 alerts); combined A +69,198 (28). New candidates added to the lab.
+
+## 15 Dec 2026 decision (user): dead zone 0.2% LIVE from Wed 16 Dec; NO pause
+- User rejected "pause alerts after the loss limit": paper stage, every alert is learning data; goal is higher QUALITY of calls, not fewer calls.
+- LIVE: NIFTY_DEAD_ZONE_PCT = 0.2 (call needs NIFTY >= +0.2% vs yesterday's close, put <= -0.2%; inside the band the stock signal is silent-tracked, logged as blocked_by "nifty_dead_zone"). Release tag 2026-12-16-dead-zone; gates stamp nifty_dead_zone_0.2.
+- Replay (12 usable days, in-sample, found after seeing the data): live strict 86 alerts, T1 31, A -28,749 / B -14,509; dead zone 0.2: 45 alerts, 22 T1, A +41,627 / B +25,184. On 15 Dec it would have left 3 of 16 alerts (A -13,801 vs -38,705) and dropped two winners (SUNPHARMA, BIOCON).
+- Lab keeps `strict_gate_no_dead_zone` to measure what the zone adds/costs. Clean before/after for the real-money checklist restarts from 16 Dec.
+- 18 Dec: decide the flat-day range (0.1 vs 0.2 vs others), whipsaw filter (exploratory), review blocked nifty_dead_zone signals' outcomes.
