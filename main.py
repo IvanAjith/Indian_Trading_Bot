@@ -648,8 +648,9 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         nifty_n = snap_by_symbol.get("NIFTY")
         if nifty_n is None or not getattr(nifty_n, "prev_close", 0):
             return False
-        move = nifty_n.spot / nifty_n.prev_close - 1
-        return move < 0 if r.bias == "BULLISH" else move > 0
+        move = (nifty_n.spot / nifty_n.prev_close - 1) * 100
+        band = getattr(config, "NIFTY_DEAD_ZONE_PCT", 0.0) or 0.0       # 16 Dec: no stock alert while NIFTY is inside +-band of yesterday's close
+        return move < band if r.bias == "BULLISH" else move > -band if band else (move < 0 if r.bias == "BULLISH" else move > 0)
 
     def _over_budget(entry: float, lot_size: int) -> bool:
         cap = max_cost_per_lot()
@@ -1241,10 +1242,11 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     tag = (r.symbol, "against NIFTY", today.isoformat())
                     if tag not in state["suppressed_logged"]:
                         state["suppressed_logged"].add(tag)
-                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: NIFTY is moving against this {'call' if r.bias == 'BULLISH' else 'put'} today "
-                              f"- tracked silently.")
-                    _log_blocked(r, "nifty_strict")
-                    _track_silently(r, blocked_by="nifty_strict")
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: NIFTY is not clearly with this {'call' if r.bias == 'BULLISH' else 'put'} today "
+                              f"(dead zone {getattr(config, 'NIFTY_DEAD_ZONE_PCT', 0):g}%) - tracked silently.")
+                    _reason = "nifty_dead_zone" if getattr(config, "NIFTY_DEAD_ZONE_PCT", 0) else "nifty_strict"
+                    _log_blocked(r, _reason)
+                    _track_silently(r, blocked_by=_reason)
                     continue
                 if len(new_ideas) >= config.MAX_ALERTS_PER_SCAN:
                     continue                      # not lost: it alerts in a later scan if it still qualifies
