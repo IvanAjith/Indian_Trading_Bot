@@ -111,3 +111,9 @@ Keep running nifty_dead_zone_0_1 and nifty_dead_zone_0_2 in the lab (replay only
 - Replay (12 usable days, in-sample, found after seeing the data): live strict 86 alerts, T1 31, A -28,749 / B -14,509; dead zone 0.2: 45 alerts, 22 T1, A +41,627 / B +25,184. On 15 Dec it would have left 3 of 16 alerts (A -13,801 vs -38,705) and dropped two winners (SUNPHARMA, BIOCON).
 - Lab keeps `strict_gate_no_dead_zone` to measure what the zone adds/costs. Clean before/after for the real-money checklist restarts from 16 Dec.
 - 18 Dec: decide the flat-day range (0.1 vs 0.2 vs others), whipsaw filter (exploratory), review blocked nifty_dead_zone signals' outcomes.
+
+## AGENDA ITEM for Fri 18 Dec (user, 15 Dec): keep the good trades the dead zone blocks, block only the bad ones
+Goal (user): minimise bad trades, maximise good trades, earn the same or more profit from FEWER, better trades. Dead zone 0.2% is the first blunt step (replay 26 Nov-15 Dec: 43 alerts, A +36,921 vs strict 86 alerts -32,935; it blocked 28 losers (-122,706) but also 14 winners (+52,850)).
+Work for Friday: find what separates the 14 blocked winners from the 28 blocked losers (and the 24 kept winners from the 19 kept losers), test as lab candidates, report in-sample vs new days, and show alert counts (fewer-but-better is the aim).
+Preliminary look (tiny sample, NOT a rule): blocked winners vs losers - stock's own move with the trade +1.43% vs +0.64%; premium paid ~47 vs ~89; CE share 79% vs 61%; score ~73 both; entry hour ~12.1 both; NIFTY move ~0 both. Lead to test: inside the flat zone, allow a stock whose own move is strong and in the trade's direction (and/or cheap premium).
+Helper: blocked_winners_vs_losers_helper_2026-12-15.py
