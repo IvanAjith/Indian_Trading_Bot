@@ -58,3 +58,10 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Closed-trade loss note fired at 10:18/10:24 with 5 hours left; day kept falling (A -33,436 vs -4,615 if stopped). "Wait if time remains" NOT supported.
 - Bearish index range_break: NIFTY, BANKNIFTY, FINNIFTY all T1 (3 of 3, 14 Dec); bullish FINNIFTY 0 of 3. Single day.
 - Sector: no edge (two same-sector stocks both stopped).
+
+## Update 15 Dec 2026 (16 alerts, 3 T1, A -38,705)
+- Whipsaw days (NIFTY already both +0.1% and -0.1% vs yesterday's close before the entry): 48 alerts, 12 T1, A -80,892, B -41,474; calm days: 38 alerts, 19 T1, A +52,143. Exploratory, found after seeing 14-15 Dec; candidates no_chop_day_0_1, dead_zone_0_2_no_chop.
+- NIFTY within 0.1% of flat: 28 alerts, 6 T1, A -59,564 (REPLICATED in two new days). 0.2%+ away: better but not safe (BANDHANBNK, HDFCLIFE stopped).
+- Closed-trade loss note: fired 11:28 with ~4 hours left, day fell further (A -38,705 vs -16,770). "Wait if time remains" NOT supported (second day).
+- Score trail: median 47 min from first 65 to 70, 67 min from first 60 to 70 (19 stocks). Outcome test pending.
+- Early window (before 11:00): 3 alerts, 1 T1 today; now 28 alerts, 17 T1 - weakening.

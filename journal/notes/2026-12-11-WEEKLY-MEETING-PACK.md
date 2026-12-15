@@ -101,3 +101,6 @@ Protect (3 hits) fired on 5 of 10 days; saved 9 Dec (B +3,901 vs -5,367), cost 8
 
 ## Standing follow-up for 18 Dec (user, 14 Dec): NIFTY flat-day range
 Keep running nifty_dead_zone_0_1 and nifty_dead_zone_0_2 in the lab (replay only; live rules unchanged) and track alerts by NIFTY's distance from flat. At the 18 Dec meeting decide what range counts as a flat day (candidates 0.1%, 0.2%; 0.3% looked too strict, 0.15% weaker) and whether it becomes the week's one live change. Bring: new-day results by NIFTY distance, alerts per day with and without the zone, Plan A/B per week, and the loss-limit evidence from 14 Dec.
+
+## 15 Dec session result (for 18 Dec)
+16 alerts, 3 T1, A -38,705 / B -20,197. Detail: notes/2026-12-15-daily-report.md. Live replay over 12 days now A -28,749 / B -14,509; dead zone 0.1 / 0.2: A +30,816 / +41,627; whipsaw-day filter (exploratory) A +60,003 (40 alerts); combined A +69,198 (28). New candidates added to the lab.
