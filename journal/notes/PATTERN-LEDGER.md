@@ -65,3 +65,8 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Closed-trade loss note: fired 11:28 with ~4 hours left, day fell further (A -38,705 vs -16,770). "Wait if time remains" NOT supported (second day).
 - Score trail: median 47 min from first 65 to 70, 67 min from first 60 to 70 (19 stocks). Outcome test pending.
 - Early window (before 11:00): 3 alerts, 1 T1 today; now 28 alerts, 17 T1 - weakening.
+
+## 16 Dec 2026
+- Silent twin hit T1, later alert for same stock stopped out: 3 of 4 morning stop-outs (UJJIVANSFB, PATANJALI, BANDHANBNK). Alert fires after the move; earlier silent entry caught it. NEW, test no-chase/earlier-trigger.
+- Dead zone untested so far: no alerts inside +/-0.2% on 16 Dec (clear bearish day).
+- Blocked calls vs falling NIFTY won on 16 Dec (+9.3k A) but override-by-stock-strength loses over all days: do not promote.
