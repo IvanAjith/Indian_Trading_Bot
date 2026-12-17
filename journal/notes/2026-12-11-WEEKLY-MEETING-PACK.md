@@ -123,3 +123,6 @@ Trigger: PATANJALI 310 PE paid +193.50 on Plan A instead of ~+2,130: T1 lot +2,2
 Change (paper accounting only, no signal/rule change): FILL_MOVED_STOPS_AT_LEVEL = True. A stop that was moved up (cost-to-cost after T1, or T1 price after T2) sells AT the stop level minus 1% slippage. The original full stop still fills at the observed price. Journal rows now carry stop_gap_pct and stop_observed_price (any stop exit), so gap frequency and size stay visible.
 Reproduced with the old fill model: Plan A 193.50 (exact). New model: 2,139.25. Plan B unaffected.
 Effect on stats: past 11 comparable trades already exited within ~Rs430 of the stop level, so history barely changes; P&L before/after 17 Dec is not strictly comparable for this one case. For real money: place a broker stop-loss order at cost right after T1 for all remaining lots.
+
+## 17 Dec 2026 (user): centre the 18 Dec meeting on cumulative profit per decision
+Main agenda: the bot must produce a high profit percentage. For every live decision, show cumulative P&L over ALL dates with the rule applied (decision ladder), split into in-sample vs new days, and judge each by new-day effect. See 2026-12-17-DECISION-LADDER-CUMULATIVE.md.
