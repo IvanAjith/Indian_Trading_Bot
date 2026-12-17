@@ -117,3 +117,9 @@ Goal (user): minimise bad trades, maximise good trades, earn the same or more pr
 Work for Friday: find what separates the 14 blocked winners from the 28 blocked losers (and the 24 kept winners from the 19 kept losers), test as lab candidates, report in-sample vs new days, and show alert counts (fewer-but-better is the aim).
 Preliminary look (tiny sample, NOT a rule): blocked winners vs losers - stock's own move with the trade +1.43% vs +0.64%; premium paid ~47 vs ~89; CE share 79% vs 61%; score ~73 both; entry hour ~12.1 both; NIFTY move ~0 both. Lead to test: inside the flat zone, allow a stock whose own move is strong and in the trade's direction (and/or cheap premium).
 Helper: blocked_winners_vs_losers_helper_2026-12-15.py
+
+## 17 Dec 2026 (user): moved stops fill at the stop level; gap logged
+Trigger: PATANJALI 310 PE paid +193.50 on Plan A instead of ~+2,130: T1 lot +2,279, second lot exited at the observed 11.30 (14% below its cost stop 13.13) because the paper bot fills at the price seen on the 20-60 s check.
+Change (paper accounting only, no signal/rule change): FILL_MOVED_STOPS_AT_LEVEL = True. A stop that was moved up (cost-to-cost after T1, or T1 price after T2) sells AT the stop level minus 1% slippage. The original full stop still fills at the observed price. Journal rows now carry stop_gap_pct and stop_observed_price (any stop exit), so gap frequency and size stay visible.
+Reproduced with the old fill model: Plan A 193.50 (exact). New model: 2,139.25. Plan B unaffected.
+Effect on stats: past 11 comparable trades already exited within ~Rs430 of the stop level, so history barely changes; P&L before/after 17 Dec is not strictly comparable for this one case. For real money: place a broker stop-loss order at cost right after T1 for all remaining lots.
