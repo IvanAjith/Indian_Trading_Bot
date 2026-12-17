@@ -70,3 +70,9 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Silent twin hit T1, later alert for same stock stopped out: 3 of 4 morning stop-outs (UJJIVANSFB, PATANJALI, BANDHANBNK). Alert fires after the move; earlier silent entry caught it. NEW, test no-chase/earlier-trigger.
 - Dead zone untested so far: no alerts inside +/-0.2% on 16 Dec (clear bearish day).
 - Blocked calls vs falling NIFTY won on 16 Dec (+9.3k A) but override-by-stock-strength loses over all days: do not promote.
+
+## 17 Dec 2026
+- Silent twin first, alert later stopped out: SUPREMEIND PE (silent 10:37 +4,414; alert 11:36 -4,988). Now 4 cases in 2 days.
+- Blocked calls vs falling NIFTY won again; whole-sample still negative. Not promoted.
+- Cheap options (premium ~13) swing 10-20% a minute with the stock flat; quote noise can trigger stops.
+- Dead zone = strict gate on both new days (no alert differed).
