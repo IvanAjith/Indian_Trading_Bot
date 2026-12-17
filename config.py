@@ -184,6 +184,10 @@ PAPER_STARTING_CAPITAL = 1000000.0   # 3 lots of an index option can cost ~Rs1.4
 PAPER_LOG_FILE = "paper_trades.csv"
 JOURNAL_DIR = "journal"                   # per-trade journal: daily markdown + trades.jsonl (see journal.py)
 PAPER_RESULTS_FILE = "trade_results.csv"   # one row per CLOSED trade: Plan A (3-lot scale-out) vs Plan B (1 lot sold at T1)
+FILL_MOVED_STOPS_AT_LEVEL = True  # 17 Dec 2026 (user): a stop that was moved up (cost-to-cost after T1, or Target 1 after T2) sells AT that stop level
+                                  # (minus the usual slippage), like a stop order at the broker, instead of at whatever price the next 20-60 s check saw.
+                                  # The real price seen and how far below the stop it was are logged (stop_gap_pct, stop_observed_price) so gaps stay visible.
+                                  # The original (full) stoploss is unchanged: it still fills at the observed price.
 MOVE_SL_TO_COST_AFTER_T1 = True   # once Target 1 is reached, move the stoploss up to the
                                   # entry price ("cost-to-cost") so the rest of the trade
                                   # cannot turn into a big loss. Trade-off: a normal dip
@@ -431,7 +435,9 @@ CAUTION_DROP_PCT = 8.0
 CAUTION_MARKS = (5, 8, 12, 15)
 
 RELEASE_TAG = "2026-12-16-dead-zone"
-RELEASE_NOTES = ("16 Dec: NIFTY dead zone of 0.2% on the gate (a call needs NIFTY >= +0.2%, a put <= -0.2%; NIFTY_DEAD_ZONE_PCT; blocked_by nifty_dead_zone). Before that, 7 Dec: strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
+RELEASE_NOTES = (
+    "17 Dec: moved stops (cost-to-cost after T1) now fill at the stop level, gap logged (paper accounting only); "
+    "16 Dec: NIFTY dead zone of 0.2% on the gate (a call needs NIFTY >= +0.2%, a put <= -0.2%; NIFTY_DEAD_ZONE_PCT; blocked_by nifty_dead_zone). Before that, 7 Dec: strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
                  "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl); "
                  "time-of-day tilt in shadow mode (TIME_TILT_LIVE=False); one-per-day profit/loss limit message (day_limits.py); spot-path and "
                  "charges-estimate logging; silent index-regime trades off (readings still logged); early-caution message at -8% (message only) with dip-mark logging.")

@@ -92,6 +92,9 @@ class PaperPosition:
     t1_price: float = 0.0        # price seen when Target 1 was first reached (for the "sell all at T1" comparison)
     peak_price: float = 0.0      # highest premium seen while the trade was open (to show what was given back)
     t1_alerted: bool = False    # True once the "Target 1 reached" alert has been sent
+    stop0: float = 0.0           # the original stoploss (before it was moved to cost / Target 1)
+    stop_gap_pct: float = 0.0    # when a stop fired: how far BELOW the stop level the observed price already was (journal only)
+    stop_observed_price: float = 0.0   # the price actually seen when the stop fired
 
     def actual_pnl(self, price: float = None) -> float:
         """P&L of the plan actually followed: money booked so far + the open part at `price` (if known)."""
@@ -125,6 +128,8 @@ class PaperPosition:
         return round(invested, 2), round(returned, 2), round(returned - invested, 2)
 
     def __post_init__(self):
+        if not self.stop0:
+            self.stop0 = self.stoploss
         if not self.lots_by_level and self.lots_total == 1:
             # One lot cannot be split into partial exits - take it all at T2.
             self.lots_by_level = {"T1": 0, "T2": 1, "T3": 0}
@@ -361,7 +366,12 @@ class PaperTradingAccount:
 
             # Full stoploss on the remaining quantity takes priority.
             if current_ltp <= pos.stoploss:
-                self._fill(pos, "SL", pos.lots_remaining, current_ltp)
+                fill_at = current_ltp
+                pos.stop_observed_price = round(float(current_ltp), 2)
+                pos.stop_gap_pct = round(max(pos.stoploss - current_ltp, 0.0) / pos.stoploss * 100, 2) if pos.stoploss else 0.0
+                if getattr(config, "FILL_MOVED_STOPS_AT_LEVEL", False) and pos.stoploss > pos.stop0 + 1e-9:
+                    fill_at = pos.stoploss        # a stop moved up to cost / Target 1 acts like a stop order: it sells AT that level (gap is logged)
+                self._fill(pos, "SL", pos.lots_remaining, fill_at)
                 continue
 
             # Target 1 reached: alert once (even for single-lot trades, which have no
