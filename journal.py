@@ -134,6 +134,8 @@ def facts(pos) -> dict:
         "levels_hit": levels,
         "exit_level": levels[-1] if levels else None,
         "stop_at_exit": pos.stoploss,
+        "stop_gap_pct": (getattr(pos, "stop_gap_pct", 0.0) or None) if levels and levels[-1] == "SL" else None,
+        "stop_observed_price": (getattr(pos, "stop_observed_price", 0.0) or None) if levels and levels[-1] == "SL" else None,
         "peak_price": pos.peak_price, "trough_price": pos.trough_price,
         "peak_gain_pct": round((pos.peak_price / entry - 1) * 100, 1) if entry and pos.peak_price else None,
         "worst_dip_pct": round((pos.trough_price / entry - 1) * 100, 1) if entry and pos.trough_price else None,
