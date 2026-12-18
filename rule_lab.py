@@ -502,6 +502,7 @@ def daily_markdown(rows, day, journal_dir=None):
         L += change_review.index_trigger_table(wr.load(journal_dir, triggers=True))
         L += change_review.day_limit_log_table(journal_dir)
         L += change_review.score_trail_table(journal_dir)
+        L += change_review.rr_grid_table([rows[i] for i in _alert_set(rows)], journal_dir)
     except Exception as exc:
         L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]
