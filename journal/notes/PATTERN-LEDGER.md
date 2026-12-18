@@ -82,3 +82,7 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Silent-twin-then-alert: BIOCON and LUPIN worse as alerts; 6 others equal/better. Pattern mixed.
 - Protect note at 11:27 would have banked +8,719 A vs +15,671 final (gave up ~7k).
 - Dead zone identical to strict gate on 16, 17, 18 Dec.
+
+## 18 Dec 2026 - full-sample patterns (see 2026-12-18-PATTERNS-QUALITY-FILTER.md)
+- Put alerts weak in both halves (T1 21-22%); calls with NIFTY >= +0.2% strong (60-67%); volume < 0.8 weak (24%); silent winners are morning entries (58% vs 30% before 11:00).
+- Quality filter (volume>=0.8, before 13:00, calls or strong-NIFTY puts): replay 30 alerts, T1 67%, 6.2% return; shadow only.
