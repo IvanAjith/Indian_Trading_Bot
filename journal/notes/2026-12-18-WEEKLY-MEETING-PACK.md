@@ -20,3 +20,9 @@ Actual per alert A -655, B -373; average losing alert B -2,149 (A -4,298), avera
 Real-money checklist: 1 of 4 measured met (win 47%, T1 38%); 2 weeks, 89 alerts since 7 Dec; Plan B positive 1 of 2 weeks; worst week -45,986 (after charges).
 ## 8. Decisions
 1 live change this week: none (recommended) vs T1 +20% live vs morning window. 2 Dead zone stays 0.2% until a flat day is seen. 3 Notes unchanged. 4 Real money Feb/Mar stays on hold. 5 Next meeting Fri 25 Dec: NSE is closed that day (last session Thu 24 Dec).
+
+## MEETING OUTCOME (user, 18 Dec): keep the live rules as they are this week
+Decision 1: NO new live change (strict NIFTY gate + dead zone 0.2%, score 70, no time rule, T1 +15% / stop 20% unchanged). Release tag stays 2026-12-16-dead-zone; moved-stop fill at stop level (17 Dec) stays.
+Shadow/logging continues: T1 +20% risk/reward grid (nightly, since-16-Dec column is the fair test), dead zone on a flat day, whipsaw filter, morning window, no-chase, stop-gap log, score trail, daily-limit log, caution/giveback/protect notes.
+Decisions 2-4 as recommended: dead zone stays 0.2% until it sees a flat day; loss/protect notes unchanged; real money stays on hold (Feb/Mar, checklist 1 of 4 measured).
+Next meeting: Fri 25 Dec (NSE normally closed; last session Thu 24 Dec) - to confirm with the user. Agenda: ladder update on new days only, T1 +20% new-day result (needs more than 21 alerts), dead zone on a flat day, silent-twin pattern, keep-the-good-trades item, real-money checklist, and note that T1 +20% would fail the T1>=35% checklist test (31%) so the checklist would need rewriting if promoted.
