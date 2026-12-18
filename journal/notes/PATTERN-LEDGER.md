@@ -76,3 +76,9 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Blocked calls vs falling NIFTY won again; whole-sample still negative. Not promoted.
 - Cheap options (premium ~13) swing 10-20% a minute with the stock flat; quote noise can trigger stops.
 - Dead zone = strict gate on both new days (no alert differed).
+
+## 18 Dec 2026
+- Bullish trend day: 8 of 11 alerts reached T1; silent total +76,719 vs alerts +15,671.
+- Silent-twin-then-alert: BIOCON and LUPIN worse as alerts; 6 others equal/better. Pattern mixed.
+- Protect note at 11:27 would have banked +8,719 A vs +15,671 final (gave up ~7k).
+- Dead zone identical to strict gate on 16, 17, 18 Dec.
