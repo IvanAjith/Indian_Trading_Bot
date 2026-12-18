@@ -254,6 +254,17 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or (not _chop(r, 0.1) and (
          (r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2)))},
+    {"name": "quality_vol_08", "proposed": "2026-12-18",
+     "desc": "stock alerts need volume_ratio >= 0.8 (alerts with weak volume reached T1 24% in both halves of the data, avg return -6%)",
+     "delta": lambda r: 0.0, "gate": lambda r: (not is_stock(r)) or (r.get("volume_ratio") or 0) >= 0.8},
+    {"name": "quality_vol_no_short_buildup", "proposed": "2026-12-18",
+     "desc": "volume_ratio >= 0.8 AND open interest not 'short buildup' (nearly all put alerts: short-buildup alerts reached T1 21% vs calls with long buildup 39%; replay 18 Dec: 36 alerts, T1 64%)",
+     "delta": lambda r: 0.0, "gate": lambda r: (not is_stock(r)) or ((r.get("volume_ratio") or 0) >= 0.8 and r.get("oi_signal") != "short_buildup")},
+    {"name": "quality_vol_morning_calls_or_strong_put", "proposed": "2026-12-18",
+     "desc": "the quality filter: volume_ratio >= 0.8, entry before 13:00, and a put only when NIFTY is at least 0.5% down (calls need the live NIFTY +0.2% rule). Replay 26 Nov-18 Dec: about 30 alerts, T1 67%, profit 6% of invested vs 1.6% live; in-sample, judge on new days",
+     "delta": lambda r: 0.0,
+     "gate": lambda r: (not is_stock(r)) or ((r.get("volume_ratio") or 0) >= 0.8 and _clock(r) < "13:00"
+                                              and (r.get("option_type") == "CE" or (r.get("nifty_chg_pct") or 0) <= -0.5))},
     {"name": "strict_gate_no_dead_zone", "proposed": "2026-12-16",
      "desc": "the OLD live gate (strict sign of NIFTY, no dead zone) - kept as a candidate so the lab keeps measuring what the 0.2% dead zone (live from 16 Dec) adds or costs",
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
