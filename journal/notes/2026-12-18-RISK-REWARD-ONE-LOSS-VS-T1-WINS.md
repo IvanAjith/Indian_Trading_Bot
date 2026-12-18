@@ -8,3 +8,7 @@ Path replay (1 lot sold at T1; A = 1 lot at T1 + 1 lot at T2=2xT1, stop to cost 
 - Wider stop 25%: worse.
 Caveat: in-sample (same 16 days), 1/min premium paths, T2/T3 moved with T1 in the sim, after-exit paths cover only some trades.
 Conclusion for the meeting: tightening the stop does not solve it; the leak is the T1:stop ratio (selection) and the 42% square-off drag. Candidate: T1 +20% (shadow/lab first). Helper: risk_reward_path_replay_helper_2026-12-18.py
+
+## Decision (user, 18 Dec): add the T1 +20% test as a nightly replay-only candidate
+Built: change_review.rr_grid_table, shown in the nightly lab note ("Risk/reward grid"): live (20%/T1 +15%), T1 +20%, T1 +25%, stop 15%/T1 +20%, with all-days (in-sample) and since-16-Dec (new days) columns. Live stops/targets unchanged.
+First readout on the 53 live-rule stock alerts: live B +13,704 / A +19,621; T1 +20% B +12,937 / A +31,116; T1 +25% B -2,857 / A +7,258; stop 15%/T1 +20% B +1,963 / A +9,536. Since 16 Dec (10 alerts): live B -11,162 / A -25,502; T1 +20% B -10,468 / A -24,807 (no meaningful difference yet).
