@@ -354,3 +354,80 @@ def score_trail_table(journal_dir: str) -> list:
         med = lambda xs: (f"{xs[len(xs) // 2]} min" if xs else "-")
         L.append(f"| {os.path.basename(f)[7:17]} | {len(reached)} | {med(g60)} | {med(g65)} | {near} |")
     return L + [""]
+
+
+# ---- risk/reward grid (18 Dec 2026 meeting; REPLAY ONLY, never changes a live target or stop) ---------------------------------
+RR_NEW_DAYS_SINCE = "2026-12-16"          # days from the current live rule set: the only fair out-of-sample days
+RR_COMBOS = ((20, 15, "live: stop 20%, T1 +15%"), (20, 20, "T1 +20% (T2 = 2 x T1)"), (20, 25, "T1 +25% (T2 = 2 x T1)"), (15, 20, "stop 15%, T1 +20%"))
+
+
+def _rr_full_path(r: dict, after: dict) -> list:
+    path = list(r.get("path") or [])
+    extra = after.get((r.get("date"), r.get("symbol"), r.get("option_type"), r.get("strike"), round(r.get("entry") or 0, 2)))
+    return path + (extra or [])
+
+
+def _rr_sim(entry: float, path: list, stop_pct: float, t1_pct: float, slip: float = 0.99):
+    """(plan B %, plan A %, kind) of one trade replayed on its premium path. B = 1 lot sold at T1; A = lot 1 at T1, lot 2 at T2 (2 x T1)
+    with the stop moved to cost after T1. A full stop fills at the observed price; the cost stop fills at cost (same as the live fill model)."""
+    if not path or not entry:
+        return None
+    stop, t1, t2 = entry * (1 - stop_pct / 100), entry * (1 + t1_pct / 100), entry * (1 + 2 * t1_pct / 100)
+    lot1 = None
+    for _ts, p in path:
+        if lot1 is None:
+            if p <= stop:
+                v = (p * slip / entry - 1) * 100
+                return v, v, "stop"
+            if p >= t1:
+                lot1 = (p * slip / entry - 1) * 100
+                if p >= t2:
+                    return lot1, (lot1 + (p * slip / entry - 1) * 100) / 2, "t2"
+        else:
+            if p >= t2:
+                return lot1, (lot1 + (p * slip / entry - 1) * 100) / 2, "t2"
+            if p <= entry:
+                return lot1, (lot1 + (slip - 1) * 100) / 2, "t1"
+    last = (path[-1][1] * slip / entry - 1) * 100
+    return (lot1, (lot1 + last) / 2, "t1") if lot1 is not None else (last, last, "sq")
+
+
+def rr_grid_table(alert_rows: list, journal_dir: str) -> list:
+    """How the live alerts (stock alerts with a premium path) would have ended under other stop / Target 1 levels. Replay only."""
+    import glob
+    import json
+    import os
+    after = {}
+    for f in glob.glob(os.path.join(journal_dir or "", "after-exit-*.jsonl")):
+        for line in open(f, encoding="utf-8"):
+            try:
+                a = json.loads(line)
+                after[(a["date"], a["symbol"], a["option_type"], a["strike"], round(a["entry"], 2))] = a.get("path") or []
+            except (ValueError, KeyError):
+                continue
+    rows = [r for r in alert_rows if r.get("path") and not r.get("is_index")]
+    L = ["## Risk/reward grid (replay only: live stops and targets unchanged)", "",
+         "How the live-rule stock alerts would have ended with other stop / Target 1 levels (1-minute premium paths; Plan B = 1 lot sold at T1, "
+         "Plan A = 1 lot at T1 + 1 lot at 2 x T1). 'Wipes' = full stops needed to cancel the average T1 win. The all-days columns are in-sample; "
+         f"judge a change on the 'since {RR_NEW_DAYS_SINCE}' columns.", "",
+         f"| Setting | Alerts | T1 % | Stop % | One stop wipes (T1 wins) | Plan B all days | Plan A all days | Plan B since {RR_NEW_DAYS_SINCE} | Plan A since {RR_NEW_DAYS_SINCE} |",
+         "|---|---|---|---|---|---|---|---|---|"]
+    if not rows:
+        return L[:-2] + ["- no alert with a premium path yet", ""]
+    for stop, t1, label in RR_COMBOS:
+        res = []
+        for r in rows:
+            s = _rr_sim(r["entry"], _rr_full_path(r, after), stop, t1)
+            if s:
+                cost = r["entry"] * r["lot_size"]
+                res.append((r["date"], s[0] / 100 * cost, s[1] / 100 * cost * 2, s[2]))
+        if not res:
+            continue
+        n = len(res)
+        wins = [x[1] for x in res if x[3] in ("t1", "t2")]
+        loss = [x[1] for x in res if x[3] == "stop"]
+        wipes = (abs(sum(loss) / len(loss)) / (sum(wins) / len(wins))) if wins and loss else 0.0
+        new = [x for x in res if x[0] >= RR_NEW_DAYS_SINCE]
+        L.append(f"| {label} | {n} | {100 * len(wins) / n:.0f}% | {100 * len(loss) / n:.0f}% | {wipes:.2f} | {sum(x[1] for x in res):+,.0f} | {sum(x[2] for x in res):+,.0f} | "
+                 f"{sum(x[1] for x in new):+,.0f} ({len(new)}) | {sum(x[2] for x in new):+,.0f} |")
+    return L + [""]
