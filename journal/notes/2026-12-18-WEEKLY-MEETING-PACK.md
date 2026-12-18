@@ -28,3 +28,5 @@ Decisions 2-4 as recommended: dead zone stays 0.2% until it sees a flat day; los
 Next meeting: Fri 25 Dec (NSE normally closed; last session Thu 24 Dec) - to confirm with the user. Agenda: ladder update on new days only, T1 +20% new-day result (needs more than 21 alerts), dead zone on a flat day, silent-twin pattern, keep-the-good-trades item, real-money checklist, and note that T1 +20% would fail the T1>=35% checklist test (31%) so the checklist would need rewriting if promoted.
 
 ## Addendum (user, 18 Dec): patterns and a fewer-but-better filter -> see 2026-12-18-PATTERNS-QUALITY-FILTER.md; 3 quality candidates added to the lab (replay only). Agenda 25 Dec: judge them on new days.
+
+## Meeting date (user, 18 Dec): the next weekly meeting is THURSDAY 24 Dec 2026 (Fri 25 Dec is an NSE holiday). Normal Friday otherwise. Quality-filter lab candidates merged (replay only).
