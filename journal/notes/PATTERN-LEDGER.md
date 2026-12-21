@@ -86,3 +86,8 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 ## 18 Dec 2026 - full-sample patterns (see 2026-12-18-PATTERNS-QUALITY-FILTER.md)
 - Put alerts weak in both halves (T1 21-22%); calls with NIFTY >= +0.2% strong (60-67%); volume < 0.8 weak (24%); silent winners are morning entries (58% vs 30% before 11:00).
 - Quality filter (volume>=0.8, before 13:00, calls or strong-NIFTY puts): replay 30 alerts, T1 67%, 6.2% return; shadow only.
+
+## 21 Dec 2026 (bearish day)
+- Replicated: morning alerts/silent winners (<11:00); alert-after-the-move loses (SHREECEM, MAHABANK).
+- Contradicted: short-buildup puts weak (5 of 8 reached T1 on a bearish day) - regime dependent; quality_vol_no_short_buildup fails (deletes all puts).
+- New: stale volume (ADANIENT 32.6x, flat OI) as a bad score input.
