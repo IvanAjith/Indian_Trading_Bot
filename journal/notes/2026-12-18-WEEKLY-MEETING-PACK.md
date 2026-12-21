@@ -30,3 +30,5 @@ Next meeting: Fri 25 Dec (NSE normally closed; last session Thu 24 Dec) - to con
 ## Addendum (user, 18 Dec): patterns and a fewer-but-better filter -> see 2026-12-18-PATTERNS-QUALITY-FILTER.md; 3 quality candidates added to the lab (replay only). Agenda 25 Dec: judge them on new days.
 
 ## Meeting date (user, 18 Dec): the next weekly meeting is THURSDAY 24 Dec 2026 (Fri 25 Dec is an NSE holiday). Normal Friday otherwise. Quality-filter lab candidates merged (replay only).
+
+## Agenda addition (21 Dec): stale-volume guard priced (see 2026-12-21-STALE-VOLUME-GUARD-PRICED.md); data-path fix awaits approval at the Thursday 24 Dec meeting.
