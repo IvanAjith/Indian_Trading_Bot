@@ -11,7 +11,7 @@
 - PATANJALI PE 12:51 T1 14:08, T2 +3,827
 - JIOFIN PE 12:59 T1 14:48 then square-off +1,293
 - ASTRAL PE 13:58 stop -2,261 (gap 4.03%, first signal at 14:27, stop right after)
-Day-limit notes: lock + protect fired 10:23 at A +5,079 (3 T1 hits, all 3 before 10:25). A peaked +7,196 at 11:02 and ended +1,695: the five alerts after the lock netted about -5,500. Loss note never fired (worst closed day-low -5,777 at 09:47 open+closed; closed loss -300 at the lock).
+Day-limit notes: lock + protect fired 10:23 at A +5,079 (3 T1 hits, all 3 before 10:25). A peaked +7,196 at 11:02 and ended +1,695: the five alerts after the lock netted about -5,500. Loss note never fired.
 Total since go-live: 148 alerts A -89,354 / B -52,468; since the dead zone (16 Dec) 30 alerts A -14,526 / B -6,105, T1 15 of 30 (50%).
 
 ## 2. Silent winners (T1, below alert score or gate-blocked)
@@ -52,8 +52,8 @@ No friend/advisor call reported today. Blocked calls listed in item 2 (7 would-b
 7. T1 +20% grid new-day column.
 
 ## 9. Patterns (vs PATTERN-LEDGER.md)
-- Morning entries win more: alerted <11:00 T1 3 of 4 (75%) vs after 12:00 2 of 5 (40%): replicates.
-- Silent winners are morning: 5 of 6 silent winners (T1) entered before 10:35: replicates.
+- Morning entries win more: alerted <11:00 T1 3 of 4 (75%) vs 12:00 or later 2 of 4 (50%): replicates.
+- Silent winners are morning: all 5 silent score-65+ winners listed in item 2 entered before 10:35: replicates.
 - Short-buildup puts: 5 of 8 put alerts reached T1 today (63%) vs the ledger's 21% history: contradicted on a strongly bearish day (regime-dependent, as flagged).
 - Weak-volume (<0.8): ASTRAL 0.7 stop, SHREECEM 0.47 stop; but CUB 0.87, JIOFIN 0.86 won: mixed (2 of 5 losers below 0.8 = replicates weakly).
 - Silent twin after the move loses: SHREECEM, MAHABANK: replicates.
