@@ -358,7 +358,7 @@ def score_trail_table(journal_dir: str) -> list:
 
 # ---- risk/reward grid (18 Dec 2026 meeting; REPLAY ONLY, never changes a live target or stop) ---------------------------------
 RR_NEW_DAYS_SINCE = "2026-12-16"          # days from the current live rule set: the only fair out-of-sample days
-RR_COMBOS = ((20, 15, "live: stop 20%, T1 +15%"), (20, 20, "T1 +20% (T2 = 2 x T1)"), (20, 25, "T1 +25% (T2 = 2 x T1)"), (15, 20, "stop 15%, T1 +20%"))
+RR_COMBOS = ((20, 15, "live: stop 20%, T1 +15%"), (20, 20, "T1 +20% (T2 = 2 x T1)"), (20, 25, "T1 +25% (T2 = 2 x T1)"), (25, 20, "stop 25%, T1 +20%"), (15, 20, "stop 15%, T1 +20%"))
 
 
 def _rr_full_path(r: dict, after: dict) -> list:
@@ -392,7 +392,7 @@ def _rr_sim(entry: float, path: list, stop_pct: float, t1_pct: float, slip: floa
     return (lot1, (lot1 + last) / 2, "t1") if lot1 is not None else (last, last, "sq")
 
 
-def rr_grid_table(alert_rows: list, journal_dir: str) -> list:
+def rr_grid_table(alert_rows: list, journal_dir: str, title: str = "## Risk/reward grid (replay only: live stops and targets unchanged)") -> list:
     """How the live alerts (stock alerts with a premium path) would have ended under other stop / Target 1 levels. Replay only."""
     import glob
     import json
@@ -406,7 +406,7 @@ def rr_grid_table(alert_rows: list, journal_dir: str) -> list:
             except (ValueError, KeyError):
                 continue
     rows = [r for r in alert_rows if r.get("path") and not r.get("is_index")]
-    L = ["## Risk/reward grid (replay only: live stops and targets unchanged)", "",
+    L = [title, "",
          "How the live-rule stock alerts would have ended with other stop / Target 1 levels (1-minute premium paths; Plan B = 1 lot sold at T1, "
          "Plan A = 1 lot at T1 + 1 lot at 2 x T1). 'Wipes' = full stops needed to cancel the average T1 win. The all-days columns are in-sample; "
          f"judge a change on the 'since {RR_NEW_DAYS_SINCE}' columns.", "",

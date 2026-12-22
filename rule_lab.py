@@ -525,6 +525,10 @@ def daily_markdown(rows, day, journal_dir=None):
         L += change_review.day_limit_log_table(journal_dir)
         L += change_review.score_trail_table(journal_dir)
         L += change_review.rr_grid_table([rows[i] for i in _alert_set(rows)], journal_dir)
+        pkg = next((c for c in CANDIDATES if c["name"] == "package_22dec"), None)
+        if pkg:
+            L += change_review.rr_grid_table([rows[i] for i in _alert_set(rows, pkg)], journal_dir,
+                                             "## Risk/reward grid on the package_22dec alerts (replay only; package = early 65 + volume 0.8-10x + no alerts from 13:00)")
     except Exception as exc:
         L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]
