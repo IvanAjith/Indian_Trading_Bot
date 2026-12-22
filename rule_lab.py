@@ -254,6 +254,12 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or (not _chop(r, 0.1) and (
          (r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2)))},
+    {"name": "package_final_22dec", "proposed": "2026-12-22",
+     "desc": "the recommended package after the 22 Dec full search: score 65 before 11:00 (early_threshold_65) + stock volume ratio 0.8-10x + no alert from 13:30 + option premium at least Rs 5 + a stock put needs NIFTY at -0.5% or lower. Replay 26 Nov-22 Dec on the live gates: 35 alerts, 66% reached T1, 9% stopped, Plan B +Rs 41,360 before charges (7.3% of invested) vs live 87 alerts +Rs 12,189 (1.0%); worst week +4,785 vs -19,150; chosen after seeing the days, judge on new days",
+     "delta": lambda r: 5.0 if (is_stock(r) and (r.get("entry_clock") or "") < "11:00") else 0.0,
+     "gate": lambda r: (_clock(r) < "13:30") and ((not is_stock(r)) or (
+         0.8 <= (r.get("volume_ratio") or 0) <= 10 and (r.get("entry") or 0) >= 5
+         and (r.get("option_type") != "PE" or (r.get("nifty_chg_pct") is not None and r["nifty_chg_pct"] <= -0.5))))},
     {"name": "package_22dec", "proposed": "2026-12-22",
      "desc": "the combined package for the 24 Dec meeting: score 65 before 11:00 (early_threshold_65) + stock volume ratio between 0.8 and 10 (quality_vol_08 + stale_volume_block_10) + no alert at or after 13:00. Replay 26 Nov-22 Dec on top of the live gates: 56 alerts, 60% reached T1, Plan A +42,049 (2.7% of invested) vs live 90 alerts, +16,702 (0.7%); built after seeing the days, judge on new days",
      "delta": lambda r: 5.0 if (r.get("entry_clock") or "") < "11:00" else 0.0,
@@ -525,10 +531,10 @@ def daily_markdown(rows, day, journal_dir=None):
         L += change_review.day_limit_log_table(journal_dir)
         L += change_review.score_trail_table(journal_dir)
         L += change_review.rr_grid_table([rows[i] for i in _alert_set(rows)], journal_dir)
-        pkg = next((c for c in CANDIDATES if c["name"] == "package_22dec"), None)
+        pkg = next((c for c in CANDIDATES if c["name"] == "package_final_22dec"), None)
         if pkg:
             L += change_review.rr_grid_table([rows[i] for i in _alert_set(rows, pkg)], journal_dir,
-                                             "## Risk/reward grid on the package_22dec alerts (replay only; package = early 65 + volume 0.8-10x + no alerts from 13:00)")
+                                             "## Risk/reward grid on the package_final_22dec alerts (replay only; early 65 + volume 0.8-10x + no alerts from 13:30 + premium >= 5 + puts need NIFTY <= -0.5%)")
     except Exception as exc:
         L += [f"(release comparison unavailable: {exc})", ""]
     L += ["## Candidate rules tonight (replay on today's trades)", ""]
