@@ -254,6 +254,13 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or (not _chop(r, 0.1) and (
          (r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2)))},
+    {"name": "stale_volume_block_10", "proposed": "2026-12-22",
+     "desc": "no stock alert when the volume ratio is above 10x the 20-day average (a 32x reading 9 minutes after the open on 21 Dec, ADANIENT, was almost certainly a stale or cached volume figure; only 2 rows in 17 days ever read above 10x)",
+     "delta": lambda r: 0.0, "gate": lambda r: (not is_stock(r)) or (r.get("volume_ratio") or 0) <= 10},
+    {"name": "stale_volume_neutral_10", "proposed": "2026-12-22",
+     "desc": "when the volume ratio is above 10x the volume part of the score is replaced by a neutral 40 (instead of 100); the trade can still alert if it clears 70 without that volume credit",
+     "delta": lambda r: (-0.20 * (100.0 - 40.0)) if (is_stock(r) and (r.get("volume_ratio") or 0) > 10) else 0.0,
+     "gate": lambda r: True},
     {"name": "quality_vol_08", "proposed": "2026-12-18",
      "desc": "stock alerts need volume_ratio >= 0.8 (alerts with weak volume reached T1 24% in both halves of the data, avg return -6%)",
      "delta": lambda r: 0.0, "gate": lambda r: (not is_stock(r)) or (r.get("volume_ratio") or 0) >= 0.8},

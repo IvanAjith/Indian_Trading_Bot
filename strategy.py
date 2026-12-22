@@ -258,6 +258,8 @@ def build_trade_idea(snapshot: UnderlyingSnapshot, screen_result: ScreenResult, 
         context={
             "rsi": screen_result.rsi_value,
             "volume_ratio": screen_result.volume_ratio,
+            "volume_raw": {"day": int(snapshot.day_volume or 0), "avg20": round(float(snapshot.avg_20d_volume or 0), 0),
+                           "source": getattr(snapshot, "volume_source", "") or None},   # data only: lets us check an odd volume ratio afterwards
             "oi_signal": screen_result.oi_signal,
             "iv_pct": screen_result.iv_pct,
             "spot": snapshot.spot,
