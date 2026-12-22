@@ -75,6 +75,16 @@ jobs:
         if: steps.guard.outputs.go == 'true'
       - run: pip install -r requirements.txt
         if: steps.guard.outputs.go == 'true'
+      - name: Get the earlier days' journal (for the running totals in the end-of-day summary)
+        if: steps.guard.outputs.go == 'true'
+        continue-on-error: true   # missing history only means the running totals are left out
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/jhist
+          git clone --quiet --depth 1 --branch journal-data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/jhist
+          echo "TB_HISTORY_DIR=/tmp/jhist/journal" >> "$GITHUB_ENV"
       - name: Run bot until session end
         if: steps.guard.outputs.go == 'true'
         shell: bash   # enables pipefail so a crash fails the job
