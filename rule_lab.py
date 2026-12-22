@@ -254,6 +254,10 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "lifts_nifty_gate": True,
      "gate": lambda r: (not is_stock(r)) or r.get("nifty_chg_pct") is None or (not _chop(r, 0.1) and (
          (r["nifty_chg_pct"] >= 0.2) if r.get("option_type") == "CE" else (r["nifty_chg_pct"] <= -0.2)))},
+    {"name": "package_22dec", "proposed": "2026-12-22",
+     "desc": "the combined package for the 24 Dec meeting: score 65 before 11:00 (early_threshold_65) + stock volume ratio between 0.8 and 10 (quality_vol_08 + stale_volume_block_10) + no alert at or after 13:00. Replay 26 Nov-22 Dec on top of the live gates: 56 alerts, 60% reached T1, Plan A +42,049 (2.7% of invested) vs live 90 alerts, +16,702 (0.7%); built after seeing the days, judge on new days",
+     "delta": lambda r: 5.0 if (r.get("entry_clock") or "") < "11:00" else 0.0,
+     "gate": lambda r: (_clock(r) < "13:00") and ((not is_stock(r)) or (0.8 <= (r.get("volume_ratio") or 0) <= 10))},
     {"name": "stale_volume_block_10", "proposed": "2026-12-22",
      "desc": "no stock alert when the volume ratio is above 10x the 20-day average (a 32x reading 9 minutes after the open on 21 Dec, ADANIENT, was almost certainly a stale or cached volume figure; only 2 rows in 17 days ever read above 10x)",
      "delta": lambda r: 0.0, "gate": lambda r: (not is_stock(r)) or (r.get("volume_ratio") or 0) <= 10},
