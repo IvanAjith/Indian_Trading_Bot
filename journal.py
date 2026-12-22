@@ -119,7 +119,7 @@ def facts(pos) -> dict:
         "entry": entry, "cost_per_lot": round(entry * pos.lot_size, 2),
         "stoploss": None, "target1": pos.target1, "target2": pos.target2, "target3": pos.target3,
         "score": pos.score, "reasons": list(pos.reasons or []),
-        "rsi": ctx.get("rsi"), "volume_ratio": ctx.get("volume_ratio"), "oi_signal": ctx.get("oi_signal"),
+        "rsi": ctx.get("rsi"), "volume_ratio": ctx.get("volume_ratio"), "volume_raw": ctx.get("volume_raw"), "oi_signal": ctx.get("oi_signal"),
         "spot_chg_pct": ctx.get("spot_chg_pct"), "nifty_chg_pct": ctx.get("nifty_chg_pct"),
         "release": getattr(config, "RELEASE_TAG", None), "gates": active_gates(),
         "dte": _days_to_expiry(pos.expiry, (opened or dt.datetime.now()).date()),

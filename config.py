@@ -436,6 +436,7 @@ CAUTION_MARKS = (5, 8, 12, 15)
 
 RELEASE_TAG = "2026-12-16-dead-zone"
 RELEASE_NOTES = (
+    "22 Dec: data only - every journal row now carries volume_raw (today's volume, 20-day average, live or cached source) so an odd volume ratio can be checked; "
     "17 Dec: moved stops (cost-to-cost after T1) now fill at the stop level, gap logged (paper accounting only); "
     "16 Dec: NIFTY dead zone of 0.2% on the gate (a call needs NIFTY >= +0.2%, a put <= -0.2%; NIFTY_DEAD_ZONE_PCT; blocked_by nifty_dead_zone). Before that, 7 Dec: strict NIFTY-direction gate for stock alerts (BLOCK_AGAINST_NIFTY); blocked signals are tracked silently and logged in "
                  "journal/blocked-<date>.jsonl; sector reference logged only (sectors.py); after-exit premium log (journal/after-exit-<date>.jsonl); "

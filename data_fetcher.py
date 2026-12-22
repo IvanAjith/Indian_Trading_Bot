@@ -57,6 +57,7 @@ class UnderlyingSnapshot:
     option_chain: list = field(default_factory=list)  # list[OptionQuote]
     held_quotes: list = field(default_factory=list)   # quotes for contracts we HOLD that are outside the
                                                       # near-the-money window (so exits/targets still work)
+    volume_source: str = ""   # "live" (quote volume) or "cached" (daily-candle volume); logged in the journal only, never used by a rule
 
 
 # ---------------------------------------------------------------------------

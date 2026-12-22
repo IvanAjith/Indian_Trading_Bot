@@ -845,6 +845,7 @@ class AngelOneDataProvider:
             avg_20d_volume=AngelOneDataProvider._avg_prior_volume(history),
             history=history,
             option_chain=option_chain,
+            volume_source="live" if (live_volume and live_volume > 0) else "cached",
         )
 
     def get_underlying_snapshot(self, symbol: str, is_index: bool = False) -> UnderlyingSnapshot:
