@@ -34,3 +34,5 @@ Next meeting: Fri 25 Dec (NSE normally closed; last session Thu 24 Dec) - to con
 ## Agenda addition (21 Dec): stale-volume guard priced (see 2026-12-21-STALE-VOLUME-GUARD-PRICED.md); data-path fix awaits approval at the Thursday 24 Dec meeting.
 
 ## 22 Dec: package of tweaks vs live (see 2026-12-22-PACKAGE-OF-TWEAKS-VS-LIVE.md): replay 19 days A +16,702 (0.7%) -> +42,049 (2.7%), B +14,884 (1.2%) -> +27,996 (3.8%); worse on 26 Nov-10 Dec, better since. Decision for 24 Dec: promote the package (one change per week rule: ask the user if three small tweaks count as one).
+
+## 22 Dec: stop/target ratio on the package (2026-12-22-STOP-TARGET-RATIO-ON-PACKAGE.md): keep the stop at 20%, raise T1 to +20%: Plan B 6.1% -> 6.8%, wipes 1.28 -> 0.93 (replay). Decision at 24 Dec meeting.
