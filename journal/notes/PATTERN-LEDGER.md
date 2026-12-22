@@ -91,3 +91,9 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Replicated: morning alerts/silent winners (<11:00); alert-after-the-move loses (SHREECEM, MAHABANK).
 - Contradicted: short-buildup puts weak (5 of 8 reached T1 on a bearish day) - regime dependent; quality_vol_no_short_buildup fails (deletes all puts).
 - New: stale volume (ADANIENT 32.6x, flat OI) as a bad score input.
+
+## 22 Dec 2026 (bearish, bounce after -1.19%)
+- Replicated: morning entries (<11:00 2/2 T1); alert-after-the-move loses (ADANIENSOL, KARURVYSYA).
+- Contradicted (again): short-buildup puts fine on bearish days.
+- New single-day: 4 alerted puts at NIFTY <= -1.0% all stopped (bounce).
+- New 8-session: index triggers 63 trades T1 57% A +128k B +39k, concentrated in trend days; NIFTY-only 22 trades A +24k.
