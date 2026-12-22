@@ -1,12 +1,12 @@
 # Daily report - Tue 22 Dec 2026 (NIFTY bearish, low -1.19% ~12:43, bounced to -0.57% by 14:36)
 
 ## 1. Result
-14 alerts, all stock puts. Plan A -17,739 (-7.5%), Plan B -6,111 (-5.1%), before charges. 7 reached T1 (50%) but 6 of those 7 then stopped at cost for about +900 each (only SUZLON reached T2, +2,286); 6 full stops + 1 square-off lost -25,5k.
+14 alerts, all stock puts. Plan A -17,739 (-7.5%), Plan B -6,111 (-5.1%), before charges. 7 reached T1 (50%) but 6 of those 7 then stopped at cost for about +900 each (only SUZLON reached T2, +2,286); 6 full stops + 1 square-off lost -25,596.
 - 09:42 WAAREEENER T1 10:04, cost stop +1,068 | 10:23 SUZLON T1 10:32, T2 +2,286
 - 11:16 ADANIENSOL stop -8,235 (2.8% gap) | 11:38 SBICARD +952 | 11:42 VMM +873 | 12:02 JIOFIN +1,058
 - 12:21 MAHABANK square-off -910 | 12:31 COCHINSHIP +760
 - 12:37 ASHOKLEY stop -4,400 | 12:40 PREMIERENE -2,808 | 12:43 COLPAL -2,899 (8 min) | 13:11 RVNL -2,965 | 13:57 KARURVYSYA -3,379 | 14:36 CUB +860
-Day-limit notes: A_lock 12:18 (A +5,001, 2 T1), protect 12:20 (A +5,998, 3 T1), B_lock 12:37. A (open+closed) peaked +13,141 at 12:43 with 8 positions open, then fell to -13,628 by 13:46 (loss-open notes 13:28/13:33, closed-loss note 13:46 at A closed -14,111; B closed-loss 15:02). Peak-to-end swing about 30.9k. Taking the protect note at 12:20 (+5,998) would have ended the day +23.7k better than +/- 0 (-17,739), the 21 Dec protect (10:23, +5,079) would have been +3.4k better: 2 days, both favour exiting at the note, but only 2 days.
+Day-limit notes: A_lock 12:18 (A +5,001, 2 T1), protect 12:20 (A +5,998, 3 T1), B_lock 12:37. A (open+closed) peaked +13,141 at 12:43 with 8 positions open, then fell to -13,628 by 13:46 (loss-open notes 13:28/13:33, closed-loss note 13:46 at A closed -14,111; B closed-loss 15:02). Peak-to-end swing about 30.9k. Taking the protect note at 12:20 (+5,998) would have ended the day +23.7k better (+5,998 vs the actual -17,739), the 21 Dec protect (10:23, +5,079) would have been +3.4k better: 2 days, both favour exiting at the note, but only 2 days.
 
 ## 2. Silent winners
 - Index triggers: 12 silent trades, 11 reached T1, 9 reached T3, Plan A +105,419 / B +19,370. Bearish range_break/vwap_flip/prev_level_break on NIFTY (3), BANKNIFTY (3), FINNIFTY (3) all T1 (entries 10:02-11:21); bullish afternoon triggers (13:51-13:57): BANKNIFTY CE and FINNIFTY CE T1 (time exit), NIFTY CE stopped -1,108. 
