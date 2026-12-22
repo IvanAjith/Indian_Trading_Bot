@@ -998,6 +998,16 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                      f"index regime readings: {regime['readings']}.")
         return line
 
+    def _running_totals() -> str:
+        """Today / month-to-date / year-to-date totals of the alerted trades (information only; never blocks the summary)."""
+        try:
+            import cumulative
+            block = cumulative.text_for_summary()
+            return ("\n\n" + block) if block else ""
+        except Exception as exc:
+            print(f"[monitor] running totals skipped: {exc}")
+            return ""
+
     def _end_session():
         if account:
             def _ltp(pos):
@@ -1009,7 +1019,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             account.flush_after_exit()
         if config.TELEGRAM_ENABLED:
             send_telegram_message(
-                "\U0001F51A <b>Session ended.</b>\n" + _summary_text() +
+                "\U0001F51A <b>Session ended.</b>\n" + _summary_text() + _running_totals() +
                 f"\n\n\U0001F916 Bot health: {state['scans']} scans completed, "
                 f"{state['symbols_scanned']} symbols per scan." + _timing_line())
 
