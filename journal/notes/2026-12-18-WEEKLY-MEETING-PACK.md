@@ -32,3 +32,5 @@ Next meeting: Fri 25 Dec (NSE normally closed; last session Thu 24 Dec) - to con
 ## Meeting date (user, 18 Dec): the next weekly meeting is THURSDAY 24 Dec 2026 (Fri 25 Dec is an NSE holiday). Normal Friday otherwise. Quality-filter lab candidates merged (replay only).
 
 ## Agenda addition (21 Dec): stale-volume guard priced (see 2026-12-21-STALE-VOLUME-GUARD-PRICED.md); data-path fix awaits approval at the Thursday 24 Dec meeting.
+
+## 22 Dec: package of tweaks vs live (see 2026-12-22-PACKAGE-OF-TWEAKS-VS-LIVE.md): replay 19 days A +16,702 (0.7%) -> +42,049 (2.7%), B +14,884 (1.2%) -> +27,996 (3.8%); worse on 26 Nov-10 Dec, better since. Decision for 24 Dec: promote the package (one change per week rule: ask the user if three small tweaks count as one).
