@@ -62,15 +62,17 @@ def _p(x):
     return f"{x:+.1f}%"
 
 
-def _line(label, t):
-    if not t["n"]:
-        return f"{label}: no alerted trades"
-    return (f"<b>{label}</b>: {t['n']} alerts, {t['t1']} reached T1, {t['wins']} profitable\n"
-            f"   A {_m(t['a'])} ({_p(t['pa'])}) | B {_m(t['b'])} ({_p(t['pb'])}) | B after est. charges {_m(t['bn'])} ({_p(t['pbn'])})")
+def _amt(x):
+    return f"{'+' if x > 0 else '-' if x < 0 else ''}₹{abs(x):,.0f}"
+
+
+def _succ(t):
+    return f"{100 * t['t1'] / t['n']:.0f}% ({t['t1']}/{t['n']})" if t["n"] else "-"
 
 
 def build(history_dir, today_dir, today=None):
-    """The running-totals block as Telegram HTML text ('' when there is nothing to show)."""
+    """The running-totals block as Telegram HTML text ('' when there is nothing to show): one monospace table.
+    Success % = share of the alerted trades that reached at least Target 1."""
     today = today or dt.date.today()
     iso = today.isoformat()
     hist = [r for r in _rows(history_dir) if r["date"] != iso]
@@ -78,21 +80,18 @@ def build(history_dir, today_dir, today=None):
     rows = hist + now
     if not rows:
         return ""
-    first = min(r["date"] for r in rows)
-    first_d = dt.date.fromisoformat(first)
-    month = [r for r in rows if r["date"][:7] == iso[:7]]
-    year = [r for r in rows if r["date"][:4] == iso[:4]]
-    lines = ["\U0001F4C8 <b>Running totals</b> (alerted trades, paper, before charges unless stated)",
-             _line(f"Today {today:%d %b}", _tot(now)),
-             _line(f"Month to date ({today:%b %Y})", _tot(month))]
-    if first_d.year == today.year:
-        lines.append(_line(f"Year to date / since start ({first_d:%d %b %Y})", _tot(year)))
-    else:
-        lines.append(_line(f"Year to date ({today.year})", _tot(year)))
-        lines.append(_line(f"Since start ({first_d:%d %b %Y})", _tot(rows)))
+    first_d = dt.date.fromisoformat(min(r["date"] for r in rows))
+    periods = [("Today", _tot(now)), ("MTD", _tot([r for r in rows if r["date"][:7] == iso[:7]])),
+               ("YTD", _tot([r for r in rows if r["date"][:4] == iso[:4]]))]
+    if first_d.year != today.year:
+        periods.append(("Start", _tot(rows)))
+    head = f"{'Period':<7}{'Plan A':>11}{'Plan B':>11}  Success"
+    table = [head] + [f"{n:<7}{_amt(t['a']):>11}{_amt(t['b']):>11}  {_succ(t)}" for n, t in periods]
+    ret = [f"{'Return':<7}{'A':>11}{'B':>11}"] + [f"{n:<7}{_p(t['pa']):>11}{_p(t['pb']):>11}" for n, t in periods if t["n"]]
     days = len({r["date"] for r in rows})
-    lines.append(f"<i>{days} trading day{'s' if days != 1 else ''} with alerts; % = profit / money invested in those trades.</i>")
-    return "\n".join(lines)
+    return ("\U0001F4C8 <b>Cumulative profit</b> (alerted trades, paper, before charges)\n<pre>" + "\n".join(table) + "\n\n" + "\n".join(ret) + "</pre>\n"
+            f"<i>Success = reached at least Target 1. MTD = {today:%b %Y}; YTD = {today.year}"
+            f"{' (since ' + first_d.strftime('%d %b') + ')' if first_d.year == today.year else ''}; return = profit / money invested; {days} trading day{'s' if days != 1 else ''}.</i>")
 
 
 def text_for_summary():
