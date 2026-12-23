@@ -4,3 +4,4 @@ Decision day: Thursday 24 Dec meeting. Promotion criterion (set before the data)
 | Day | Live-rules alerts | Live B (net of charges) | Package alerts | Package B (net) | Live A | Package A | Package T1 | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | 22 Dec (dry run, in-sample) | 14 | -7,230 | 4 | +2,644 | -17,738 | +5,421 | 3 of 4 | package better by 9.9k (it skipped 6 losers -11.4k, 5 winners +4.5k; added ADANIENSOL 10:36 +2.2k) |
+| 23 Dec (shadow day 1) | 1 | -1,510 | 1 | -1,250 | -2,860 | -2,340 | 0 of 1 | both lose; package 260 better on B after charges (skipped BLUESTARCO 13:36, added SRF PE 10:32); one trade each |

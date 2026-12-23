@@ -97,3 +97,9 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Contradicted (again): short-buildup puts fine on bearish days.
 - New single-day: 4 alerted puts at NIFTY <= -1.0% all stopped (bounce).
 - New 8-session: index triggers 63 trades T1 57% A +128k B +39k, concentrated in trend days; NIFTY-only 22 trades A +24k.
+
+## 23 Dec 2026 (flat NIFTY, -0.55% to +0.17%)
+- Contradicted: morning entries better (before 11:00 5 of 14 T1, from 12:00 10 of 29; both weak).
+- Replicated: alert at the score threshold with a losing silent twin earlier (BLUESTARCO). Index triggers fail on flat days (2 of 10 T1).
+- New single-day: gates blocked 5 calls at score 70+ worth +6,944 silent; data glitch BOSCHLTD -94% day change (score 75-86, over budget).
+- Process: restarted day overwrote per-day jsonl files (fixed, recovered).

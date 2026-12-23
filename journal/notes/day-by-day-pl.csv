@@ -18,3 +18,4 @@ date,alerts,t1,success,plan_a,plan_a_pct,plan_b,plan_b_pct,plan_b_after_charges,
 2026-12-18,11,8,73,15671,5.2,7983,5.3,7172,-91049,-51835,-58495,"2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2)",
 2026-12-21,9,5,56,1695,0.9,-632,-0.7,-1227,-89354,-52468,-59722,"2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2)",
 2026-12-22,14,7,50,-17739,-7.5,-6111,-5.1,-6983,-107093,-58578,-66705,"2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2)",volume_raw logging added (data only)
+2026-12-23,1,0,0,-2860,-19.8,-1430,-19.8,-1489,-109953,-60008,-68194,"2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2)","run cancelled 12:14, restarted 12:19; 0 alerts before 12:14"
