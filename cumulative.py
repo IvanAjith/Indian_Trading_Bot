@@ -75,8 +75,12 @@ def build(history_dir, today_dir, today=None):
     Success % = share of the alerted trades that reached at least Target 1."""
     today = today or dt.date.today()
     iso = today.isoformat()
+    local = [r for r in _rows(today_dir) if r["date"] == iso]
+    seen = {(r.get("symbol"), r.get("option_type"), r.get("strike"), r.get("entry_clock")) for r in local}
+    # Today's trades already saved by an EARLIER run the same day (restart after a cancel) are in the history copy: keep them, once.
+    earlier = [r for r in _rows(history_dir) if r["date"] == iso and (r.get("symbol"), r.get("option_type"), r.get("strike"), r.get("entry_clock")) not in seen]
     hist = [r for r in _rows(history_dir) if r["date"] != iso]
-    now = [r for r in _rows(today_dir) if r["date"] == iso]
+    now = earlier + local
     rows = hist + now
     if not rows:
         return ""

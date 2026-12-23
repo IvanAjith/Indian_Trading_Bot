@@ -8,6 +8,7 @@ overwriting what is already there - a day can have more than one run (for exampl
 
   trades.jsonl   -> new lines are appended
   YYYY-MM-DD.md  -> new trade sections are appended (the header is only written once)
+  regime-/scores-/blocked-/after-exit-/daylimits-<date>.jsonl -> lines the file does not have yet are appended
 Anything else (e.g. weekly/, learnings.json) is left alone.
 """
 
@@ -42,11 +43,23 @@ def merge(src: str, dst: str) -> int:
                 if os.path.getsize(target) > 0:
                     out.write("\n")                      # blank line between runs' sections
                 out.write(text if text.endswith("\n") else text + "\n")
-    for name in sorted(os.listdir(src)):          # the day's scanned-symbol list: simply copied (one file per day, overwritten)
-        if (name.startswith("universe-") and name.endswith(".txt")) or (name.startswith("regime-") and name.endswith(".jsonl")) or (name.startswith("after-exit-") and name.endswith(".jsonl")) or (name.startswith("blocked-") and name.endswith(".jsonl")) \
-                or (name.startswith(("daylimits-", "scores-")) and name.endswith(".jsonl")):
+    for name in sorted(os.listdir(src)):
+        if name.startswith("universe-") and name.endswith(".txt"):   # the day's scanned-symbol list: simply copied (same list each run)
             with open(os.path.join(src, name)) as fh, open(os.path.join(dst, name), "w") as out:
                 out.write(fh.read())
+        elif name.endswith(".jsonl") and name.startswith(("regime-", "after-exit-", "blocked-", "daylimits-", "scores-")):
+            # Fixed 23 Dec 2026: these used to be overwritten, so a second run on the same day (restart after a cancel) erased the first
+            # run's readings. Now a second run only ADDS the lines the file does not have yet (exact-line match; order kept).
+            target = os.path.join(dst, name)
+            have = set()
+            if os.path.exists(target):
+                with open(target) as fh:
+                    have = {l.rstrip("\n") for l in fh if l.strip()}
+            with open(os.path.join(src, name)) as fh:
+                new_lines = [l.rstrip("\n") for l in fh if l.strip() and l.rstrip("\n") not in have]
+            if new_lines:
+                with open(target, "a") as out:
+                    out.write("\n".join(new_lines) + "\n")
     print(f"[save_journal] merged {saved} trade record(s) into {dst}")
     return saved
 
