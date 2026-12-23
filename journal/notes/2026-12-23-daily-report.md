@@ -48,6 +48,6 @@ The package skipped BLUESTARCO (after 13:30; loser, B -1,430) and added SRF (los
 | Today | -2,860 | -1,430 | 0% (0/1) |
 | MTD | -100,365 (-2.3%) | -52,744 (-2.4%) | 38% (56/148) |
 | YTD | -109,953 (-2.2%) | -60,008 (-2.5%) | 37% (60/163) |
-Plan B after est. charges, since start: -68,215.
+Plan B after est. charges, since start: -68,194 (today -1,489 using the stored charge; the replay tables use a flat Rs 80 per alert, so they show -1,510).
 
 ## 12. Day-by-day: see DAY-BY-DAY-PL.md (23 Dec row added, note about the 12:14 cancel and 12:19 restart).
