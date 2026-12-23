@@ -436,6 +436,7 @@ CAUTION_MARKS = (5, 8, 12, 15)
 
 RELEASE_TAG = "2026-12-16-dead-zone"
 RELEASE_NOTES = (
+    "23 Dec (logging only): a second run on the same day no longer overwrites the first run's regime/scores/blocked/after-exit/daylimits files, and the running totals keep a restarted day's earlier trades; "
     "23 Dec: if a GitHub Actions run is cancelled (SIGINT/SIGTERM) the bot now closes open paper positions at the last price, saves the journal and sends a short 'session stopped early' summary instead of just dying (no trading rule change); "
     "22 Dec: data only - every journal row now carries volume_raw (today's volume, 20-day average, live or cached source) so an odd volume ratio can be checked; "
     "17 Dec: moved stops (cost-to-cost after T1) now fill at the stop level, gap logged (paper accounting only); "
