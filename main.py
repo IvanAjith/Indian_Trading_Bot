@@ -19,6 +19,7 @@ import dataclasses
 import datetime as dt
 import json
 import os
+import signal
 import threading
 import time
 
@@ -1008,7 +1009,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             print(f"[monitor] running totals skipped: {exc}")
             return ""
 
-    def _end_session():
+    def _end_session(cancelled_by=None):
         if account:
             def _ltp(pos):
                 snap = state["last_snap_by_symbol"].get(pos.symbol)
@@ -1018,10 +1019,25 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             print(f"[monitor] session end - closed {closed} open paper position(s).")
             account.flush_after_exit()
         if config.TELEGRAM_ENABLED:
+            head = ("\U0001F51A <b>Session ended.</b>\n" if not cancelled_by else
+                    f"\u23F9 <b>Session stopped early at {dt.datetime.now():%H:%M} - the run was cancelled ({cancelled_by}).</b>\n"
+                    "Open paper positions were closed at the last known price and the journal was saved. No more alerts today unless the run is started again.\n")
             send_telegram_message(
-                "\U0001F51A <b>Session ended.</b>\n" + _summary_text() + _running_totals() +
+                head + _summary_text() + _running_totals() +
                 f"\n\n\U0001F916 Bot health: {state['scans']} scans completed, "
                 f"{state['symbols_scanned']} symbols per scan." + _timing_line())
+
+    # A GitHub Actions cancel (Cancel button, API call, runner shutdown) sends SIGINT, then SIGTERM about 7.5 s later and SIGKILL 2.5 s after that.
+    # Without a handler the bot just died: no summary, open paper positions never journaled. Only on Actions, so a local Ctrl+C behaves as before.
+    stop = {"signal": None}
+    if os.environ.get("GITHUB_ACTIONS") == "true" and threading.current_thread() is threading.main_thread():
+        def _on_stop_signal(signum, _frame):
+            if stop["signal"] is not None:   # the second signal (SIGTERM after SIGINT) must not interrupt the wrap-up
+                return
+            stop["signal"] = signal.Signals(signum).name
+            raise KeyboardInterrupt
+        signal.signal(signal.SIGINT, _on_stop_signal)
+        signal.signal(signal.SIGTERM, _on_stop_signal)
 
     try:
         while True:
@@ -1400,7 +1416,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             _sleep_with_status_polling(config.MONITOR_INTERVAL_SECONDS)
 
     except KeyboardInterrupt:
-        print("\n[monitor] Stopped by user.")
+        if stop["signal"]:
+            print(f"\n[monitor] {stop['signal']} received (run cancelled) - closing paper positions and saving the journal.")
+            try:
+                _end_session(cancelled_by=stop["signal"])
+            except BaseException as exc:   # never let the wrap-up itself raise out; the later workflow step still saves the journal
+                print(f"[monitor] wrap-up after cancel failed: {exc}")
+        else:
+            print("\n[monitor] Stopped by user.")
 
     if account:
         print("[monitor] Final paper trading summary:", account.summary())
