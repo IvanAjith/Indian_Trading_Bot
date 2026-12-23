@@ -30,9 +30,9 @@ Only out-of-sample days (after the candidate was proposed, clean data, live volu
 
 ### time_tilt_5 - score +5 for entries 10:00-11:59 (more morning calls) and -5 from 12:00 (fewer afternoon calls); shadow-logged live (parts.time_tilt), replayed here (proposed 2026-12-04)
 - In-sample (shaped by these days, do not trust): live 16 alerts, 8 wins, 7 reached T1, +₹21,813; with the rule 7 alerts, 5 wins, 5 reached T1, +₹15,895.
-- **Out-of-sample:** live 74 alerts, 42 wins, 38 reached T1, -₹5,111; with the rule 54 alerts, 36 wins, 34 reached T1, +₹35,666.
-- Trade-off out-of-sample: drops 13 winner(s), avoids 18 loser(s), adds 7 winner(s) and 4 loser(s).
-- Verdict: better by +₹40,776 out-of-sample; check the trade-off line before approving. One change per week.
+- **Out-of-sample:** live 74 alerts, 42 wins, 38 reached T1, -₹5,111; with the rule 58 alerts, 37 wins, 35 reached T1, +₹30,204.
+- Trade-off out-of-sample: drops 13 winner(s), avoids 18 loser(s), adds 8 winner(s) and 7 loser(s).
+- Verdict: better by +₹35,315 out-of-sample; check the trade-off line before approving. One change per week.
 
 ### rsi_cap_65 - momentum earns no extra credit for RSI above 65 (calls) / below 35 (puts) (proposed 2026-11-26)
 - In-sample (shaped by these days, do not trust): live 1 alerts, 1 wins, 1 reached T1, +₹7,340; with the rule 0 alerts, 0 wins, 0 reached T1, ₹0.
@@ -48,9 +48,9 @@ Only out-of-sample days (after the candidate was proposed, clean data, live volu
 
 ### continuation_bonus_10 - continuation profile bonus raised to +10 (from +6) (proposed 2026-11-26)
 - In-sample (shaped by these days, do not trust): live 1 alerts, 1 wins, 1 reached T1, +₹7,340; with the rule 1 alerts, 1 wins, 1 reached T1, +₹7,340.
-- **Out-of-sample:** live 89 alerts, 49 wins, 44 reached T1, +₹9,362; with the rule 97 alerts, 51 wins, 46 reached T1, -₹13,394.
-- Trade-off out-of-sample: drops 2 winner(s), avoids 2 loser(s), adds 4 winner(s) and 8 loser(s).
-- Verdict: worse by -₹22,756 out-of-sample; check the trade-off line before approving. One change per week.
+- **Out-of-sample:** live 89 alerts, 49 wins, 44 reached T1, +₹9,362; with the rule 98 alerts, 51 wins, 46 reached T1, -₹17,765.
+- Trade-off out-of-sample: drops 2 winner(s), avoids 2 loser(s), adds 4 winner(s) and 9 loser(s).
+- Verdict: worse by -₹27,127 out-of-sample; check the trade-off line before approving. One change per week.
 
 ### oi_must_agree - no alert unless open interest agrees with the trade (stocks) (proposed 2026-11-26)
 - In-sample (shaped by these days, do not trust): live 1 alerts, 1 wins, 1 reached T1, +₹7,340; with the rule 1 alerts, 1 wins, 1 reached T1, +₹7,340.
@@ -142,6 +142,30 @@ Only out-of-sample days (after the candidate was proposed, clean data, live volu
 - Trade-off out-of-sample: drops 7 winner(s), avoids 3 loser(s), adds 0 winner(s) and 0 loser(s).
 - Verdict: worse by -₹11,447 out-of-sample; check the trade-off line before approving. One change per week.
 
+### package_final_22dec - the recommended package after the 22 Dec full search: score 65 before 11:00 (early_threshold_65) + stock volume ratio 0.8-10x + no alert from 13:30 + option premium at least Rs 5 + a stock put needs NIFTY at -0.5% or lower. Replay 26 Nov-22 Dec on the live gates: 35 alerts, 66% reached T1, 9% stopped, Plan B +Rs 41,360 before charges (7.3% of invested) vs live 87 alerts +Rs 12,189 (1.0%); worst week +4,785 vs -19,150; chosen after seeing the days, judge on new days (proposed 2026-12-22)
+- In-sample (shaped by these days, do not trust): live 90 alerts, 50 wins, 45 reached T1, +₹16,702; with the rule 38 alerts, 29 wins, 28 reached T1, +₹76,730.
+- **Out-of-sample:** live 0 alerts, 0 wins, 0 reached T1, ₹0; with the rule 1 alerts, 0 wins, 0 reached T1, -₹2,340.
+- Trade-off out-of-sample: drops 0 winner(s), avoids 0 loser(s), adds 0 winner(s) and 1 loser(s).
+- Verdict: **too early** (1 out-of-sample alerts; need about 30).
+
+### package_22dec - the combined package for the 24 Dec meeting: score 65 before 11:00 (early_threshold_65) + stock volume ratio between 0.8 and 10 (quality_vol_08 + stale_volume_block_10) + no alert at or after 13:00. Replay 26 Nov-22 Dec on top of the live gates: 56 alerts, 60% reached T1, Plan A +42,049 (2.7% of invested) vs live 90 alerts, +16,702 (0.7%); built after seeing the days, judge on new days (proposed 2026-12-22)
+- In-sample (shaped by these days, do not trust): live 90 alerts, 50 wins, 45 reached T1, +₹16,702; with the rule 56 alerts, 37 wins, 34 reached T1, +₹42,049.
+- **Out-of-sample:** live 0 alerts, 0 wins, 0 reached T1, ₹0; with the rule 1 alerts, 0 wins, 0 reached T1, -₹2,340.
+- Trade-off out-of-sample: drops 0 winner(s), avoids 0 loser(s), adds 0 winner(s) and 1 loser(s).
+- Verdict: **too early** (1 out-of-sample alerts; need about 30).
+
+### stale_volume_block_10 - no stock alert when the volume ratio is above 10x the 20-day average (a 32x reading 9 minutes after the open on 21 Dec, ADANIENT, was almost certainly a stale or cached volume figure; only 2 rows in 17 days ever read above 10x) (proposed 2026-12-22)
+- In-sample (shaped by these days, do not trust): live 90 alerts, 50 wins, 45 reached T1, +₹16,702; with the rule 89 alerts, 50 wins, 45 reached T1, +₹22,277.
+- **Out-of-sample:** live 0 alerts, 0 wins, 0 reached T1, ₹0; with the rule 0 alerts, 0 wins, 0 reached T1, ₹0.
+- Trade-off out-of-sample: drops 0 winner(s), avoids 0 loser(s), adds 0 winner(s) and 0 loser(s).
+- Verdict: **too early** (0 out-of-sample alerts; need about 30).
+
+### stale_volume_neutral_10 - when the volume ratio is above 10x the volume part of the score is replaced by a neutral 40 (instead of 100); the trade can still alert if it clears 70 without that volume credit (proposed 2026-12-22)
+- In-sample (shaped by these days, do not trust): live 90 alerts, 50 wins, 45 reached T1, +₹16,702; with the rule 89 alerts, 50 wins, 45 reached T1, +₹22,277.
+- **Out-of-sample:** live 0 alerts, 0 wins, 0 reached T1, ₹0; with the rule 0 alerts, 0 wins, 0 reached T1, ₹0.
+- Trade-off out-of-sample: drops 0 winner(s), avoids 0 loser(s), adds 0 winner(s) and 0 loser(s).
+- Verdict: **too early** (0 out-of-sample alerts; need about 30).
+
 ### quality_vol_08 - stock alerts need volume_ratio >= 0.8 (alerts with weak volume reached T1 24% in both halves of the data, avg return -6%) (proposed 2026-12-18)
 - In-sample (shaped by these days, do not trust): live 67 alerts, 38 wins, 33 reached T1, +₹32,746; with the rule 52 alerts, 31 wins, 27 reached T1, +₹43,679.
 - **Out-of-sample:** live 23 alerts, 12 wins, 12 reached T1, -₹16,044; with the rule 15 alerts, 10 wins, 10 reached T1, -₹3,517.
@@ -174,9 +198,9 @@ Only out-of-sample days (after the candidate was proposed, clean data, live volu
 
 ### early_threshold_65 - before 11:00 the alert score is 65 instead of 70 (the silent calls tracked 74 minutes earlier than the alert reached T1 more often); the NIFTY gate still applies; later in the day the score stays 70 (proposed 2026-12-11)
 - In-sample (shaped by these days, do not trust): live 41 alerts, 26 wins, 22 reached T1, +₹71,836; with the rule 48 alerts, 28 wins, 24 reached T1, +₹35,749.
-- **Out-of-sample:** live 49 alerts, 24 wins, 23 reached T1, -₹55,133; with the rule 51 alerts, 28 wins, 27 reached T1, -₹15,402.
-- Trade-off out-of-sample: drops 5 winner(s), avoids 5 loser(s), adds 9 winner(s) and 3 loser(s).
-- Verdict: better by +₹39,731 out-of-sample; check the trade-off line before approving. One change per week.
+- **Out-of-sample:** live 49 alerts, 24 wins, 23 reached T1, -₹55,133; with the rule 54 alerts, 28 wins, 27 reached T1, -₹24,189.
+- Trade-off out-of-sample: drops 5 winner(s), avoids 5 loser(s), adds 9 winner(s) and 6 loser(s).
+- Verdict: better by +₹30,945 out-of-sample; check the trade-off line before approving. One change per week.
 
 ### momentum_part_min_60 - no alert unless the momentum part of the score is at least 60 (a thin daily trend cannot be carried over the line by volume alone); rows without score parts pass (proposed 2026-11-27)
 - In-sample (shaped by these days, do not trust): live 1 alerts, 1 wins, 1 reached T1, +₹7,340; with the rule 1 alerts, 1 wins, 1 reached T1, +₹7,340.
