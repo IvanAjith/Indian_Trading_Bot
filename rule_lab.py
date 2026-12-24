@@ -26,6 +26,7 @@ import os
 import sys
 
 import config
+import package_rules
 import screener
 import weekly_review as wr
 
@@ -309,6 +310,12 @@ CANDIDATES = [
      "delta": lambda r: 0.0, "gate": lambda r: "09:50" <= (r.get("entry_clock") or "") < "14:30"},
 ]
 
+if package_rules.enabled():     # since 28 Dec the package IS the live baseline: its own candidate rows would apply it twice
+    CANDIDATES = [c for c in CANDIDATES if not c["name"].startswith("package_")]
+
+PACKAGE_START = "2026-12-28"    # first session under the package (24 Dec meeting)
+
+
 
 # ---- data checks -----------------------------------------------------------------------------------------------------
 def row_issues(r):
@@ -368,6 +375,24 @@ def usable_for_evidence(r):
 
 
 # ---- replay ----------------------------------------------------------------------------------------------------------
+def _pkg_delta(r):
+    """The live package's early threshold as a score bonus (stock rows before 11:00 need 65 instead of 70); 0 when the package is off."""
+    if package_rules.enabled() and is_stock(r) and (r.get("entry_clock") or "") < config.EARLY_ALERT_UNTIL:
+        return config.ALERT_SCORE - config.EARLY_ALERT_SCORE
+    return 0.0
+
+
+def _pkg_gate(r):
+    """The live package's other checks (volume band, premium, put needs NIFTY <= -0.5, 13:30 cutoff); always True when the package is off."""
+    if not package_rules.enabled():
+        return True
+    if config.NO_ALERTS_AFTER and _clock(r) >= config.NO_ALERTS_AFTER:
+        return False
+    stock = is_stock(r)
+    return (package_rules.volume_ok(not stock, r.get("volume_ratio")) and package_rules.premium_ok(not stock, r.get("entry"))
+            and package_rules.put_nifty_ok(not stock, r.get("option_type"), r.get("nifty_chg_pct")))
+
+
 def _alert_set(rows, cand=None):
     """Indexes of the rows that would have alerted under the live rules (cand=None) or live + candidate: the earliest qualifying
     row per (date, symbol), entered before the alert cutoff."""
@@ -383,8 +408,8 @@ def _alert_set(rows, cand=None):
             continue
         if cap and (r.get("entry") or 0) * (r.get("lot_size") or 0) > cap * (1 + config.PAPER_SLIPPAGE_PCT / 100.0):
             continue          # the live over-budget rule: a one-lot cost above the cap is never alerted
-        score = live_score(r) + (cand["delta"](r) if cand else 0.0)
-        if score < config.ALERT_SCORE or (cand and not cand["gate"](r)):
+        score = live_score(r) + _pkg_delta(r) + (cand["delta"](r) if cand else 0.0)
+        if score < config.ALERT_SCORE or not _pkg_gate(r) or (cand and not cand["gate"](r)):
             continue
         if moved_pct(r) <= -(getattr(config, "BLOCK_AGAINST_DAY_MOVE_PCT", None) or 1e9):
             continue          # the live rule: no alert while the stock/index moves against the trade today
@@ -397,6 +422,45 @@ def _alert_set(rows, cand=None):
     if cand and cand.get("post"):
         out = cand["post"](rows, out)         # a candidate that needs to look at the other rows of the same stock (e.g. the no-chase test)
     return out
+
+
+def _pre_package_set(rows):
+    """Replay of the rules BEFORE the package (score 70, cutoff 14:45, none of the stock checks) on the same rows."""
+    keep = (config.PACKAGE_LIVE, config.NO_ALERTS_AFTER)
+    try:
+        config.PACKAGE_LIVE, config.NO_ALERTS_AFTER = False, "14:45"
+        return _alert_set(rows)
+    finally:
+        config.PACKAGE_LIVE, config.NO_ALERTS_AFTER = keep
+
+
+def package_check_lines(rows):
+    """The agreed 10-session check of the package: live (package) alerts against what the rules before it would have sent on the same days.
+    Success = Plan B net of charges above the pre-package replay, return on invested >= 3%, T1 rate >= 50%; revisit if Plan B is more than
+    Rs 3,000 below the replay or two weeks lose. Only sessions from PACKAGE_START count."""
+    days = sorted({r["date"] for r in rows if r.get("date", "") >= PACKAGE_START and not r.get("manual")})
+    L = ["## Package check (since " + PACKAGE_START + "): live package vs the rules before it (replay, same days)", ""]
+    if not days:
+        return L + ["- No session under the package yet.", ""]
+    sub = [r for r in rows if r.get("date", "") >= PACKAGE_START]
+    sets = (("Live (package)", _alert_set(sub)), ("Before the package (replay)", _pre_package_set(sub)))
+    L += [f"Sessions so far: {len(days)} of 10.", "", "| | Alerts | T1 | Plan A | Plan B | Plan B return | Plan B after est. charges |", "|---|---|---|---|---|---|---|"]
+    res = {}
+    for name, idx in sets:
+        rs = [sub[i] for i in idx]
+        n = len(rs)
+        t1 = sum(1 for r in rs if r.get("t1_reached"))
+        a, b = sum(r.get("a_pnl") or 0 for r in rs), sum(r.get("b_pnl") or 0 for r in rs)
+        cb = sum(r.get("b_capital") or 0 for r in rs)
+        ch = sum(r.get("est_charges_b") or 80 for r in rs)
+        res[name] = (n, t1, b - ch, 100 * b / cb if cb else 0.0)
+        L.append(f"| {name} | {n} | {t1} ({100 * t1 / n:.0f}%) | {money(a)} | {money(b)} | {100 * b / cb if cb else 0:+.1f}% | {money(b - ch)} |" if n else f"| {name} | 0 | - | - | - | - | - |")
+    live, old = res["Live (package)"], res["Before the package (replay)"]
+    if live[0]:
+        ok = [("Plan B after charges above the replay", live[2] >= old[2]), ("Plan B return >= 3%", live[3] >= 3.0), ("T1 rate >= 50%", live[1] / live[0] >= 0.5),
+              ("not more than Rs 3,000 below the replay", live[2] >= old[2] - 3000)]
+        L += ["", "Criteria so far: " + "; ".join(f"{k}: {'yes' if v else 'NO'}" for k, v in ok) + "."]
+    return L + [""]
 
 
 def _summ(rows, idx):
@@ -523,6 +587,7 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Would alert: {_fmt(_summ(today, live))}.",
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
+    L += package_check_lines(rows)
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:
         import change_review

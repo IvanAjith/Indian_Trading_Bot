@@ -87,6 +87,11 @@ def active_gates() -> list:
         g.append(f"against_day_move_{config.BLOCK_AGAINST_DAY_MOVE_PCT:g}")
     if getattr(config, "BLOCK_AGAINST_NIFTY", False):
         g.append(f"nifty_dead_zone_{config.NIFTY_DEAD_ZONE_PCT:g}" if getattr(config, "NIFTY_DEAD_ZONE_PCT", 0) else "nifty_strict")
+    try:
+        import package_rules
+        g.extend(package_rules.tags())          # 28 Dec 2026 package (early score, volume band, premium, put needs NIFTY)
+    except Exception:
+        pass
     return g
 
 
