@@ -3,7 +3,7 @@ Run: python day_by_day_helper.py <journal_dir> <out_dir>   (writes DAY-BY-DAY-PL
 Version = the release tag + gates stamped on that day's journal rows; days before the tags existed are named from the changelog."""
 import sys, json, csv, collections, os
 jd, out = sys.argv[1], sys.argv[2]
-NOTE = {"2026-12-17": "moved stops now fill at the stop level (17 Dec)", "2026-12-22": "volume_raw logging added (data only)", "2026-12-23": "run cancelled 12:14, restarted 12:19; 0 alerts before 12:14", "2026-12-24": "NIFTY -1.0% bearish day; package shadow day 2"}
+NOTE = {"2026-12-17": "moved stops now fill at the stop level (17 Dec)", "2026-12-22": "volume_raw logging added (data only)", "2026-12-23": "run cancelled 12:14, restarted 12:19; 0 alerts before 12:14", "2026-12-24": "NIFTY -1.0% bearish day; package shadow day 2", "2026-12-28": "PACKAGE LIVE (release 2026-12-28-package): stock score 65 before 11:00, volume 0.8-10x, no alerts from 13:30, premium >= 5, stock puts need NIFTY <= -0.5%"}
 rows = []
 for l in open(os.path.join(jd, "trades.jsonl"), encoding="utf-8"):
     l = l.strip()

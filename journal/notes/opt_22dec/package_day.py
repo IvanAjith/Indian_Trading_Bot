@@ -2,7 +2,9 @@
 Prints which alerts the live rules would have sent vs package_final_22dec, with each trade's outcome (journal-recorded), and the totals."""
 import sys
 sys.path.insert(0,'/home/user/Indian_Trading_Bot')
-import config, rule_lab as rl, weekly_review as wr
+import config
+config.PACKAGE_LIVE=False; config.NO_ALERTS_AFTER='14:45'   # since 28 Dec the package is live: replay the rules BEFORE it as 'live' and the candidate as 'package'
+import rule_lab as rl, weekly_review as wr
 jd=sys.argv[1]; day=sys.argv[2]
 rows=[r for r in wr.load(jd) if r.get('date') and not r.get('manual')]
 rl.load_nifty_paths(jd)

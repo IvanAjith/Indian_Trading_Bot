@@ -1,0 +1,14 @@
+# Package live tracker (from Mon 28 Dec 2026)
+
+Decision: 24 Dec 2026 meeting, user: "promote the full package ... start everything with the package now". Release tag 2026-12-28-package (code: package_rules.py, config.PACKAGE_LIVE).
+
+Rules (stocks only unless noted): alert score 65 before 11:00 (70 after; indexes 70); volume 0.8-10x the 20-day average; no alerts from 13:30 (all alerts and heads-ups; silent index tests run to 14:45, silent tracking to 14:55); entry premium >= Rs 5; a stock put needs NIFTY <= -0.5% (calls keep the 0.2% dead zone). Stop ~20%, T1 +15%, T2 +30%, T3 +50% unchanged. Existing gates unchanged. Blocked signals are logged in blocked-<date>.jsonl with reasons pkg_volume, pkg_put_nifty, pkg_min_premium and tracked silently.
+
+Baseline (replay before charges, 21 sessions to 24 Dec): live rules before the package 99 alerts T1 47% Plan B +6,008 (+0.5%); package 43 alerts T1 74% Plan B +46,310 (+7.8%) - chosen in-sample, so judge on new days.
+
+10-session check (the lab prints it nightly under 'Package check'): Plan B after charges above the pre-package replay; return >= 3%; T1 >= 50%. Revisit if Plan B is more than Rs 3,000 below the replay or two weeks lose.
+
+Open: +-25% day-change guard (BOSCHLTD -94% on 23 Dec) - not yet decided; confirm at the next meeting.
+
+## Sessions
+(append one row per session: date | alerts | T1 | Plan A | Plan B | replay Plan B | note)
