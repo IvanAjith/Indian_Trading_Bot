@@ -14,6 +14,7 @@ NSE or your broker, and market-hours awareness. See README.md.
 
 import sectors
 import day_limits
+import package_rules
 import argparse
 import dataclasses
 import datetime as dt
@@ -470,7 +471,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             import index_triggers
             rows_i = regime["rows"].setdefault(idx, [])
             rows_i.append(row)
-            if config.NO_ALERTS_AFTER and dt.datetime.now().strftime("%H:%M") >= config.NO_ALERTS_AFTER:
+            if config.INDEX_TEST_UNTIL and dt.datetime.now().strftime("%H:%M") >= config.INDEX_TEST_UNTIL:
                 return
             for name, state in index_triggers.evaluate(rows_i):
                 key = (today.isoformat(), idx, name, state)
@@ -537,7 +538,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     _index_triggers(idx, snap_i, ctx_i, row, change)
                 if st_i == "NEUTRAL" or not config.REGIME_OPEN_TRADES:
                     continue                                   # readings are already logged above; the silent trades are switched off (4 Dec)
-                if config.NO_ALERTS_AFTER and dt.datetime.now().strftime("%H:%M") >= config.NO_ALERTS_AFTER:
+                if config.INDEX_TEST_UNTIL and dt.datetime.now().strftime("%H:%M") >= config.INDEX_TEST_UNTIL:
                     continue
                 if any(p.symbol == idx and p.shadow and (p.context or {}).get("variant") == "index_regime" and p.status != "CLOSED"
                        and p.option_type == ("PE" if st_i == "BEARISH" else "CE") for p in account.shadow_positions):
@@ -652,6 +653,28 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         move = (nifty_n.spot / nifty_n.prev_close - 1) * 100
         band = getattr(config, "NIFTY_DEAD_ZONE_PCT", 0.0) or 0.0       # 16 Dec: no stock alert while NIFTY is inside +-band of yesterday's close
         return move < band if r.bias == "BULLISH" else move > -band if band else (move < 0 if r.bias == "BULLISH" else move > 0)
+
+    def _nifty_move_pct():
+        """NIFTY's move today versus yesterday's close, in percent (None when its data is missing)."""
+        nifty_n = snap_by_symbol.get("NIFTY")
+        if nifty_n is None or not getattr(nifty_n, "prev_close", 0):
+            return None
+        return (nifty_n.spot / nifty_n.prev_close - 1) * 100
+
+    def _alert_score_for(symbol: str) -> float:
+        """The score this symbol needs to alert right now (package: stocks need 65 before 11:00, 70 later; indexes always ALERT_SCORE)."""
+        return package_rules.alert_score(_is_index_symbol(symbol), dt.datetime.now().strftime("%H:%M"))
+
+    def _package_block(r):
+        """28 Dec package, checks that need only the screen result: stock volume band, and a stock put needing NIFTY <= -0.5%.
+        Returns the reason (a blocked_by tag) or None. Indexes and PACKAGE_LIVE = False always pass."""
+        if not package_rules.enabled() or _is_index_symbol(r.symbol):
+            return None
+        if not package_rules.volume_ok(False, r.volume_ratio):
+            return "pkg_volume"
+        if not package_rules.put_nifty_ok(False, "PE" if r.bias == "BEARISH" else "CE", _nifty_move_pct()):
+            return "pkg_put_nifty"
+        return None
 
     def _over_budget(entry: float, lot_size: int) -> bool:
         cap = max_cost_per_lot()
@@ -950,7 +973,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             f"\U0001F7E2 <b>Bot started</b> {dt.datetime.now():%d %b %H:%M} IST\n"
             f"Scanning every ~{config.MONITOR_INTERVAL_SECONDS}s (plus scan time)"
             f"{' until ' + session_end + ' IST (24-hour clock)' if session_end else ''}. "
-            f"Alerts for scores {config.ALERT_SCORE:.0f}+.\n"
+            f"Alerts for scores {config.ALERT_SCORE:.0f}+ (stocks {config.EARLY_ALERT_SCORE:.0f}+ before {config.EARLY_ALERT_UNTIL}; none from {config.NO_ALERTS_AFTER}).\n"
             f"The daily history is loaded first (before the open, if I started early), then the first scan; "
             f"you can already send /add or /trades meanwhile."
             + (f"\n⚠️ GitHub stops a job after 6 hours, so this session can only run until {clipped_to}: "
@@ -1190,6 +1213,10 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     continue  # moving against this trade today - no heads-up either
                 if _against_nifty(r):
                     continue  # a stock against NIFTY's direction today - no heads-up either
+                if _package_block(r):
+                    continue  # the 28 Dec package would not alert it either (volume band / put needs NIFTY <= -0.5%) - no heads-up
+                if r.score >= _alert_score_for(r.symbol):
+                    continue  # it already qualifies for a real alert at this hour (stocks: 65 before 11:00) - that comes instead of a heads-up
                 if previous_score is None or r.score <= previous_score:
                     continue  # flat, weakening, or no baseline yet - not worth alerting
                 if state["daily_cap_hit"] or (config.NO_ALERTS_AFTER
@@ -1252,7 +1279,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 except Exception as exc:
                     print(f"[monitor] score trail failed (not fatal): {exc}")
             for r in ranked:                      # best score first
-                if r.score < config.ALERT_SCORE or after_cutoff:
+                if r.score < _alert_score_for(r.symbol) or after_cutoff:
                     _track_silently(r)            # below the alert score, or too late in the day: no alert,
                     continue                      # paper-traded quietly for the journal only
                 if _against_day_move(r):
@@ -1273,6 +1300,16 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     _reason = "nifty_dead_zone" if getattr(config, "NIFTY_DEAD_ZONE_PCT", 0) else "nifty_strict"
                     _log_blocked(r, _reason)
                     _track_silently(r, blocked_by=_reason)
+                    continue
+                _pkg = _package_block(r)
+                if _pkg:
+                    tag = (r.symbol, _pkg, today.isoformat())
+                    if tag not in state["suppressed_logged"]:
+                        state["suppressed_logged"].add(tag)
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: package rule {_pkg} "
+                              f"(volume {r.volume_ratio:.2f}x, NIFTY {(_nifty_move_pct() if _nifty_move_pct() is not None else float('nan')):+.2f}%) - tracked silently.")
+                    _log_blocked(r, _pkg)
+                    _track_silently(r, blocked_by=_pkg)
                     continue
                 if len(new_ideas) >= config.MAX_ALERTS_PER_SCAN:
                     continue                      # not lost: it alerts in a later scan if it still qualifies
@@ -1323,6 +1360,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["skipped_budget"][r.symbol] = atm_cost
                         _shadow_cheaper(r)
                         continue
+                if not package_rules.premium_ok(_is_index_symbol(idea.symbol), idea.entry):
+                    tag = (r.symbol, "pkg_min_premium", today.isoformat())
+                    if tag not in state["suppressed_logged"]:
+                        state["suppressed_logged"].add(tag)
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: package rule pkg_min_premium (entry Rs {idea.entry:.2f}, needs Rs {config.STOCK_MIN_PREMIUM:g}) - tracked silently.")
+                    _log_blocked(r, "pkg_min_premium")
+                    _track_silently(r, blocked_by="pkg_min_premium")
+                    continue
                 key = (idea.symbol, idea.option_type, idea.strike, idea.expiry, today.isoformat())
                 is_repeat = bool(state["alerts_by_symbol"].get(idea.symbol, 0) or _alerted_positions(idea.symbol))
                 if key in state["alerted_today"] and not is_repeat:

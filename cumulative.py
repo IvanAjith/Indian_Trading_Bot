@@ -72,6 +72,8 @@ def _succ(t):
 
 def build(history_dir, today_dir, today=None):
     """The running-totals block as Telegram HTML text ('' when there is nothing to show): one monospace table.
+    From PACKAGE_START_DATE (28 Dec 2026) the table starts fresh with the package: Today / WTD (week to date, from Monday) / MTD / Package total, all
+    counting only package-era trades, followed by one line with the whole history since 26 Nov. Before that date it is the old Today / WTD / MTD / YTD.
     Success % = share of the alerted trades that reached at least Target 1."""
     today = today or dt.date.today()
     iso = today.isoformat()
@@ -85,17 +87,36 @@ def build(history_dir, today_dir, today=None):
     if not rows:
         return ""
     first_d = dt.date.fromisoformat(min(r["date"] for r in rows))
-    periods = [("Today", _tot(now)), ("MTD", _tot([r for r in rows if r["date"][:7] == iso[:7]])),
-               ("YTD", _tot([r for r in rows if r["date"][:4] == iso[:4]]))]
-    if first_d.year != today.year:
-        periods.append(("Start", _tot(rows)))
-    head = f"{'Period':<7}{'Plan A':>11}{'Plan B':>11}  Success"
-    table = [head] + [f"{n:<7}{_amt(t['a']):>11}{_amt(t['b']):>11}  {_succ(t)}" for n, t in periods]
-    ret = [f"{'Return':<7}{'A':>11}{'B':>11}"] + [f"{n:<7}{_p(t['pa']):>11}{_p(t['pb']):>11}" for n, t in periods if t["n"]]
-    days = len({r["date"] for r in rows})
-    return ("\U0001F4C8 <b>Cumulative profit</b> (alerted trades, paper, before charges)\n<pre>" + "\n".join(table) + "\n\n" + "\n".join(ret) + "</pre>\n"
-            f"<i>Success = reached at least Target 1. MTD = {today:%b %Y}; YTD = {today.year}"
-            f"{' (since ' + first_d.strftime('%d %b') + ')' if first_d.year == today.year else ''}; return = profit / money invested; {days} trading day{'s' if days != 1 else ''}.</i>")
+    start = getattr(config, "PACKAGE_START_DATE", None)
+    pkg_era = bool(start) and iso >= start
+    monday = (today - dt.timedelta(days=today.weekday())).isoformat()
+    base = [r for r in rows if r["date"] >= start] if pkg_era else rows          # the table counts only the package era once it has begun
+    wk_from = max(monday, start) if pkg_era else monday
+    m_from = max(iso[:7] + "-01", start) if pkg_era else iso[:7] + "-01"
+    wk_label = "WTD" if not pkg_era or monday >= start else "WTD*"
+    periods = [("Today", _tot([r for r in base if r["date"] == iso])),
+               (wk_label, _tot([r for r in base if r["date"] >= wk_from])),
+               ("MTD", _tot([r for r in base if r["date"] >= m_from]))]
+    if pkg_era:
+        periods.append(("Package", _tot(base)))
+    else:
+        periods.append(("YTD", _tot([r for r in rows if r["date"][:4] == iso[:4]])))
+        if first_d.year != today.year:
+            periods.append(("Start", _tot(rows)))
+    head = f"{'Period':<8}{'Plan A':>11}{'Plan B':>11}  Success"
+    table = [head] + [f"{n:<8}{_amt(t['a']):>11}{_amt(t['b']):>11}  {_succ(t)}" for n, t in periods]
+    ret = ([f"{'Return':<8}{'A':>11}{'B':>11}"] + [f"{n:<8}{_p(t['pa']):>11}{_p(t['pb']):>11}" for n, t in periods if t["n"]]) if any(t["n"] for _, t in periods) else []
+    days = len({r["date"] for r in base})
+    title = (f"\U0001F4C8 <b>Package era from {dt.date.fromisoformat(start):%a %d %b %Y}</b> (alerted trades, paper, before charges)" if pkg_era else
+             "\U0001F4C8 <b>Cumulative profit</b> (alerted trades, paper, before charges)")
+    out = (title + "\n<pre>" + "\n".join(table) + ("\n\n" + "\n".join(ret) if ret else "") + "</pre>\n"
+           f"<i>Success = reached at least Target 1. WTD = week from Monday {dt.date.fromisoformat(monday):%d %b}; MTD = {today:%b %Y}; return = profit / money invested; "
+           f"{days} trading day{'s' if days != 1 else ''} in this table.</i>")
+    if pkg_era:
+        allt = _tot(rows)
+        out += (f"\n<i>All history since {first_d:%d %b %Y} (before and after the package): Plan A {_amt(allt['a'])} ({_p(allt['pa'])}), "
+                f"Plan B {_amt(allt['b'])} ({_p(allt['pb'])}), success {_succ(allt)}.</i>")
+    return out
 
 
 def text_for_summary():

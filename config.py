@@ -70,7 +70,7 @@ ALERT_SCORE = 70.0               # a Telegram ENTRY ALERT is sent for every sign
 SHADOW_TRACK_LOWER_BAND = True   # signals between MIN_SIGNAL_SCORE and ALERT_SCORE send NO alert, but are paper-traded
                                  # silently and written to the journal, so the weekly review can tell whether the
                                  # lower band really is worse (and the alert score can be set from data, not a guess)
-NO_ALERTS_AFTER = "14:45"        # no entry alerts or heads-ups from this IST time on: a trade opened later has too little time
+NO_ALERTS_AFTER = "13:30"        # no entry alerts or heads-ups from this IST time on (24 Dec 2026 meeting: the package moved it from 14:45 to 13:30)
                                  # before the 15:10 square-off. Signals after it are tracked silently (journal only).
                                  # None = no cutoff.
 MAX_ALERTS_PER_SCAN = 2          # at most this many new alerts per scan, best score first. Others are NOT lost:
@@ -292,6 +292,8 @@ TWO_STAGE_FULL_EVERY = 20
 # Before 09:20 the bot used to sit idle, then spend ~10 minutes downloading daily history for every symbol during the first scan.
 # Now it downloads that history while it waits (from the moment it starts), so the first scan is quick.
 PRELOAD_BEFORE_OPEN = True
+# The silent INDEX tests (regime readings, index triggers) keep running until this time, whatever NO_ALERTS_AFTER is (they are data only).
+INDEX_TEST_UNTIL = "14:45"
 # Silent tracking (paper trades below 70 or after the cutoff, journal only) stops at this time: a trade opened with a few minutes
 # before the 15:10 square-off teaches nothing.
 SILENT_TRACK_UNTIL = "14:55"
@@ -434,8 +436,20 @@ CAUTION_ENABLED = True
 CAUTION_DROP_PCT = 8.0
 CAUTION_MARKS = (5, 8, 12, 15)
 
-RELEASE_TAG = "2026-12-16-dead-zone"
+# ---- The 28 Dec 2026 PACKAGE (decided at the 24 Dec meeting; one place for the rules: package_rules.py) ----
+# Stock alerts only (indexes unchanged), plus the 13:30 cutoff above. False = back to the rules of 16 Dec (also set NO_ALERTS_AFTER = "14:45").
+PACKAGE_LIVE = True
+EARLY_ALERT_SCORE = 65.0              # a STOCK alert needs this score (instead of ALERT_SCORE) before EARLY_ALERT_UNTIL
+EARLY_ALERT_UNTIL = "11:00"
+STOCK_VOLUME_RATIO_MIN = 0.8          # a stock's volume vs its 20-day average must be inside this band to alert
+STOCK_VOLUME_RATIO_MAX = 10.0
+STOCK_MIN_PREMIUM = 5.0               # Rs: the contract's entry price must be at least this (penny premiums stop out on one tick)
+STOCK_PUT_MIN_NIFTY_DOWN_PCT = 0.5    # a stock PUT needs NIFTY at least this % below yesterday's close (calls keep NIFTY_DEAD_ZONE_PCT)
+PACKAGE_START_DATE = "2026-12-28"       # first session under the package: the running totals in the end-of-day summary start a new section from here (also rule_lab.PACKAGE_START)
+
+RELEASE_TAG = "2026-12-28-package"
 RELEASE_NOTES = (
+    "28 Dec: PACKAGE LIVE (24 Dec meeting, package_rules.py): stock alert at score 65 before 11:00, stock volume 0.8-10x, no alerts from 13:30, premium at least Rs 5, stock puts need NIFTY <= -0.5%; stop 20% / T1 +15% unchanged; silent index tests still run to 14:45; "
     "23 Dec (logging only): a second run on the same day no longer overwrites the first run's regime/scores/blocked/after-exit/daylimits files, and the running totals keep a restarted day's earlier trades; "
     "23 Dec: if a GitHub Actions run is cancelled (SIGINT/SIGTERM) the bot now closes open paper positions at the last price, saves the journal and sends a short 'session stopped early' summary instead of just dying (no trading rule change); "
     "22 Dec: data only - every journal row now carries volume_raw (today's volume, 20-day average, live or cached source) so an odd volume ratio can be checked; "
