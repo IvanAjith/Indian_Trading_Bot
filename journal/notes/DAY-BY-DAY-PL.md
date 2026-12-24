@@ -24,3 +24,4 @@ Plan A = full plan, Plan B = 1 lot sold at T1; % = profit / money invested that 
 | 2026-12-21 | 9 | 5 | 56% | +₹1,695 | +0.9% | -₹632 | -0.7% | -₹1,227 | -₹89,354 | -₹52,468 | -₹59,722 | 2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2) |
 | 2026-12-22 | 14 | 7 | 50% | -₹17,739 | -7.5% | -₹6,111 | -5.1% | -₹6,983 | -₹107,093 | -₹58,578 | -₹66,705 | 2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2) - volume_raw logging added (data only) |
 | 2026-12-23 | 1 | 0 | 0% | -₹2,860 | -19.8% | -₹1,430 | -19.8% | -₹1,489 | -₹109,953 | -₹60,008 | -₹68,194 | 2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2) - run cancelled 12:14, restarted 12:19; 0 alerts before 12:14 |
+| 2026-12-24 | 8 | 2 | 25% | -₹16,882 | -13.3% | -₹7,446 | -11.7% | -₹7,931 | -₹126,835 | -₹67,455 | -₹76,125 | 2026-12-16-dead-zone (against_day_move_0.5, nifty_dead_zone_0.2) - NIFTY -1.0% bearish day; package shadow day 2 |

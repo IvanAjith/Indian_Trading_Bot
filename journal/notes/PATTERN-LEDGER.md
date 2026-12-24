@@ -103,3 +103,8 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Replicated: alert at the score threshold with a losing silent twin earlier (BLUESTARCO). Index triggers fail on flat days (2 of 10 T1).
 - New single-day: gates blocked 5 calls at score 70+ worth +6,944 silent; data glitch BOSCHLTD -94% day change (score 75-86, over budget).
 - Process: restarted day overwrote per-day jsonl files (fixed, recovered).
+
+## 24 Dec 2026 (bearish, NIFTY -1.0%)
+- Replicated (strong): alert after its own silent twin already won/lost loses (PAYTM +17 min, SHREECEM +47 min); alerts at score 70.0-70.9 stopped 5 of 6; penny premium weak (SAGILITY Rs 0.56).
+- Single day: calls on a -1% NIFTY day lose (2 of 10 T1).
+- Package shadow day 2: 4 of 4 T1 vs live 2 of 8.
