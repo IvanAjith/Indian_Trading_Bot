@@ -1,35 +1,17 @@
 {
-  "generated": "2026-12-18",
-  "trades": 554,
+  "generated": "2026-12-25",
+  "trades": 768,
   "suggestions": [
     {
       "type": "avoid",
-      "factor": "low_volume",
-      "evidence": "535 trades with 'volume was weak' won 43% vs 58% without (19 trades)",
-      "action": "Require a higher volume ratio before alerting (try 2x or more)."
-    },
-    {
-      "type": "avoid",
       "factor": "quick_stop",
-      "evidence": "12 trades with 'the stop was hit within minutes of entry' won 0% vs 44% without (542 trades)",
+      "evidence": "31 trades with 'the stop was hit within minutes of entry' won 0% vs 46% without (737 trades)",
       "action": "Entry may have been at a spike; look at waiting for confirmation."
-    },
-    {
-      "type": "favour",
-      "factor": "strong_volume",
-      "evidence": "6 trades with 'strong volume' won 67% vs 43% without (548 trades)",
-      "action": "Consider favouring (or requiring) this: e.g. a score bonus or a filter - needs your approval."
-    },
-    {
-      "type": "strong group",
-      "factor": "Open interest: no OI confirmation",
-      "evidence": "50 trades, win rate 60% (overall 43%), average +₹1,103 per trade",
-      "action": "This group does well (Open interest: no OI confirmation) - consider favouring it (e.g. a higher score floor if it is a score band)."
     },
     {
       "type": "weak group",
       "factor": "Strike type: index regime (silent test)",
-      "evidence": "15 trades, win rate 27% (overall 43%), average -₹2,895 per trade",
+      "evidence": "15 trades, win rate 27% (overall 44%), average -₹2,895 per trade",
       "action": "Consider skipping or tightening signals in this group (Strike type: index regime (silent test))."
     }
   ]
