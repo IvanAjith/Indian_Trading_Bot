@@ -232,7 +232,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         "day_log": _fresh_day_log(), "watchlisted_today": set(),
         "eod_warned_today": set(), "last_snap_by_symbol": {},
         "scans": 0, "symbols_scanned": 0, "scan_secs": [], "suppressed_logged": set(),
-        "alerts_sent_today": 0, "daily_cap_hit": False, "skipped_budget": {}, "shadow_symbols": set(), "shadow_cheaper": set(), "silent_count": 0, "last_scan_done_at": None, "preloaded": False,
+        "alerts_sent_today": 0, "daily_cap_hit": False, "skipped_budget": {}, "shadow_symbols": set(), "pkg_twins": set(), "shadow_cheaper": set(), "silent_count": 0, "last_scan_done_at": None, "preloaded": False,
         "alerts_by_symbol": {s.strip().upper(): 1 for s in (already_alerted or []) if s.strip()}, "closed_checked": not skip_if_closed,
         "watchlist_score_history": {},  # {(symbol, bias): last-seen score} -
                                         # used to only alert when a setup is
@@ -689,8 +689,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return   # too close to the square-off to teach anything
         if config.SILENT_MAX_PER_DAY and state["silent_count"] >= config.SILENT_MAX_PER_DAY:
             return
+        twin = False
         if r.symbol in state["shadow_symbols"] or state["alerts_by_symbol"].get(r.symbol, 0):
-            return
+            # 28 Dec 2026 (data only): a package block on a signal the OLD rules would have alerted gets its own silent paper trade even when
+            # the symbol already has an earlier silent one, so the daily report can show what the old rules' alert would have done.
+            twin = bool(blocked_by and blocked_by.startswith("pkg_") and r.score >= config.ALERT_SCORE
+                        and not state["alerts_by_symbol"].get(r.symbol, 0) and r.symbol not in state["pkg_twins"])
+            if not twin:
+                return
         snap_s = snap_by_symbol.get(r.symbol)
         if snap_s is None:
             return
@@ -705,7 +711,11 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         _stamp_references(idea_s.context, r.symbol)
         if blocked_by:
             idea_s.context["blocked_by"] = blocked_by
+        if twin:
+            idea_s.context["variant"] = "pkg_twin"
         if account.open_trade(idea_s, shadow=True) is not None:
+            if twin:
+                state["pkg_twins"].add(r.symbol)
             state["shadow_symbols"].add(r.symbol)
             state["silent_count"] += 1
             print(f"[monitor] silent tracking: {r.symbol} {idea_s.option_type} (score {r.score:.1f}; "
@@ -1077,6 +1087,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 state["suppressed_logged"] = set()
                 state["alerts_by_symbol"] = {}
                 state["alerts_sent_today"], state["shadow_symbols"] = 0, set()
+                state["pkg_twins"] = set()
                 state["shadow_cheaper"] = set()
                 state["silent_count"] = 0
                 state["daily_cap_hit"], state["skipped_budget"] = False, {}

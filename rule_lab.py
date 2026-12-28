@@ -434,7 +434,7 @@ def _pre_package_set(rows):
         config.PACKAGE_LIVE, config.NO_ALERTS_AFTER = keep
 
 
-def package_check_lines(rows):
+def package_check_lines(rows, journal_dir=None):
     """The agreed 10-session check of the package: live (package) alerts against what the rules before it would have sent on the same days.
     Success = Plan B net of charges above the pre-package replay, return on invested >= 3%, T1 rate >= 50%; revisit if Plan B is more than
     Rs 3,000 below the replay or two weeks lose. Only sessions from PACKAGE_START count."""
@@ -443,18 +443,25 @@ def package_check_lines(rows):
     if not days:
         return L + ["- No session under the package yet.", ""]
     sub = [r for r in rows if r.get("date", "") >= PACKAGE_START]
+    if journal_dir:       # the silent 'twin' trades (a package-blocked re-signal the old rules would have alerted) - they only widen the replay
+        sub += [t for t in wr.load(journal_dir, twins=True) if t.get("date", "") >= PACKAGE_START]
     sets = (("Live (package)", _alert_set(sub)), ("Before the package (replay)", _pre_package_set(sub)))
-    L += [f"Sessions so far: {len(days)} of 10.", "", "| | Alerts | T1 | Plan A | Plan B | Plan B return | Plan B after est. charges |", "|---|---|---|---|---|---|---|"]
+    L += [f"Sessions so far: {len(days)} of 10.", "",
+          "| | Calls | Hit target (T1+) | Stop loss / loss | Profit A (winners) | Loss A (losers) | Plan A net | Plan B net | Plan B return | Plan B after est. charges |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     res = {}
     for name, idx in sets:
         rs = [sub[i] for i in idx]
         n = len(rs)
         t1 = sum(1 for r in rs if r.get("t1_reached"))
+        lost = sum(1 for r in rs if (r.get("a_pnl") or 0) < 0)
         a, b = sum(r.get("a_pnl") or 0 for r in rs), sum(r.get("b_pnl") or 0 for r in rs)
+        gp = sum(r.get("a_pnl") or 0 for r in rs if (r.get("a_pnl") or 0) > 0)
+        gl = sum(r.get("a_pnl") or 0 for r in rs if (r.get("a_pnl") or 0) < 0)
         cb = sum(r.get("b_capital") or 0 for r in rs)
         ch = sum(r.get("est_charges_b") or 80 for r in rs)
         res[name] = (n, t1, b - ch, 100 * b / cb if cb else 0.0)
-        L.append(f"| {name} | {n} | {t1} ({100 * t1 / n:.0f}%) | {money(a)} | {money(b)} | {100 * b / cb if cb else 0:+.1f}% | {money(b - ch)} |" if n else f"| {name} | 0 | - | - | - | - | - |")
+        L.append(f"| {name} | {n} | {t1} ({100 * t1 / n:.0f}%) | {lost} | {money(gp)} | {money(gl)} | {money(a)} | {money(b)} | {100 * b / cb if cb else 0:+.1f}% | {money(b - ch)} |" if n else f"| {name} | 0 | - | - | - | - | - | - | - | - |")
     live, old = res["Live (package)"], res["Before the package (replay)"]
     if live[0]:
         ok = [("Plan B after charges above the replay", live[2] >= old[2]), ("Plan B return >= 3%", live[3] >= 3.0), ("T1 rate >= 50%", live[1] / live[0] >= 0.5),
@@ -587,7 +594,7 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Would alert: {_fmt(_summ(today, live))}.",
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
-    L += package_check_lines(rows)
+    L += package_check_lines(rows, journal_dir)
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:
         import change_review

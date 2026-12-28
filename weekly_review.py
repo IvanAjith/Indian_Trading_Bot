@@ -31,7 +31,7 @@ MIN_FACTOR = 5        # per side (with / without) for a warning-factor compariso
 GAP = 15.0            # win-rate gap (percentage points) that counts as a real difference
 
 
-def load(journal_dir: str, triggers: bool = False) -> list:
+def load(journal_dir: str, triggers: bool = False, twins: bool = False) -> list:
     """All trades; the silent index-trigger test rows (variant 'index_trigger') are left out of the normal statistics unless triggers=True,
     which returns ONLY those rows (they have their own table)."""
     path = os.path.join(journal_dir, "trades.jsonl")
@@ -51,7 +51,11 @@ def load(journal_dir: str, triggers: bool = False) -> list:
                     row.update({k: d[k] for k in ("outcome", "outcome_label", "win", "risk_codes", "good_codes", "lesson")})
                 except Exception:
                     pass
-                if (row.get("variant") == "index_trigger") == bool(triggers):
+                v = row.get("variant")
+                if twins:                                   # ONLY the 'would the old rules have alerted' twins (28 Dec 2026, data only)
+                    if v == "pkg_twin":
+                        rows.append(row)
+                elif v != "pkg_twin" and (v == "index_trigger") == bool(triggers):
                     rows.append(row)
     return rows
 
