@@ -1,6 +1,6 @@
 # Daily report - Mon 28 Dec 2026 (package day 1, release 2026-12-28-package)
 
-**1. Result:** 0 alerts, 0 heads-ups, Plan A / Plan B Rs 0. Quiet flat day (NIFTY -0.34% at 09:31, back above +0.3% by midday). The pre-package rules would also have sent 0 alerts, so the package changed nothing today.
+**1. Result:** 0 alerts, 0 heads-ups, Plan A / Plan B Rs 0. Quiet flat day (NIFTY -0.34% at 09:31, back above +0.3% by midday). CORRECTION (28 Dec, later): the old rules would NOT have sent 0 alerts - YESBANK CE re-scored 82.8 at 10:48 with NIFTY +0.21% (above the old 0.2% dead zone), cost Rs 8,086 a lot (about Rs 0.26 a share), and only the Rs 5 premium floor stopped it. The replay missed it because the journal keeps one row per symbol per day and YESBANK's first (silent) row was at 09:33 with score 68. Its outcome is unknown (not recorded). From the next session a silent 'twin' row is logged for such blocks.
 
 **Package check (session 1 of 10):** live 0 alerts, replay of the old rules 0 alerts - nothing to compare yet. Plan A/B totals since go-live: Rs 0 / Rs 0. All history unchanged: A -126,835, B -67,455.
 
