@@ -108,3 +108,7 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Replicated (strong): alert after its own silent twin already won/lost loses (PAYTM +17 min, SHREECEM +47 min); alerts at score 70.0-70.9 stopped 5 of 6; penny premium weak (SAGILITY Rs 0.56).
 - Single day: calls on a -1% NIFTY day lose (2 of 10 T1).
 - Package shadow day 2: 4 of 4 T1 vs live 2 of 8.
+
+## 28 Dec 2026 (flat day, package day 1)
+- Replicated: flat NIFTY days (within +-0.3%) give few or no package alerts; silent winners cluster in low-score (60-68), low-volume, penny-premium contracts that the package gates out.
+- Single day: silent T1 rate 11 of 23 (48%) with all gates off; gates removed winners and losers about equally (net silent +787 A).

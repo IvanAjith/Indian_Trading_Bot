@@ -17,3 +17,4 @@ Agenda item for the meeting: NIFTY alerts - trigger choice, side rule, lots (3),
 
 ## Sessions
 (append one row per session: date | alerts | T1 | Plan A | Plan B | replay Plan B | note)
+| 2026-12-28 | 0 | 0 | 0 | 0 | 0 (old rules also 0) | flat day, NIFTY -0.34% to +0.3%; 4 gated signals, 11 of 23 silent trades reached T1 and all were gated out |
