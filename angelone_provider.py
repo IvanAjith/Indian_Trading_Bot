@@ -452,6 +452,26 @@ class AngelOneDataProvider:
             near_atm.extend(side[: n * 2 + 1])
         return nearest_expiry, near_atm
 
+    def next_expiry_leg(self, symbol: str, is_index: bool, spot: float, option_type: str):
+        """Data only (28 Dec 2026): the at-the-money quote of the SECOND-nearest live expiry (e.g. the January contract in the last days
+        of December), or None. One market-data call. Used for the silent next-expiry test; it never feeds an alert."""
+        instruments = self._find_option_instruments(symbol, is_index)
+        if not instruments:
+            return None
+        today = dt.date.today()
+        expiries = sorted({i["expiry"] for i in instruments if i.get("expiry")}, key=self._parse_expiry)
+        expiries = [e for e in expiries if self._parse_expiry(e) >= today]
+        if len(expiries) < 2:
+            return None
+        nxt = expiries[1]
+        side = [i for i in instruments if i["expiry"] == nxt and i["symbol"].endswith(option_type)]
+        if not side:
+            return None
+        inst = min(side, key=lambda i: abs(float(i["strike"]) / 100 - spot))
+        rows = self._market_data("NFO", [inst["token"]])
+        quotes = self._quotes_from_rows(symbol, nxt, [inst], rows)
+        return quotes[0] if quotes else None
+
     def _quotes_from_rows(self, symbol: str, expiry: str, near_atm: list, rows: dict) -> list:
         iv_map = self._load_iv_map(symbol, expiry) if config.FETCH_IV else {}
         quotes = []

@@ -470,6 +470,30 @@ def package_check_lines(rows, journal_dir=None):
     return L + [""]
 
 
+def next_expiry_lines(rows, journal_dir):
+    """Silent next-month test (28 Dec 2026, data only): near-expiry signals that were also paper-traded on next month's contract.
+    Each is shown next to the same signal on the nearest (expiring) contract - the row the bot actually tracked for that stock that day."""
+    L = ["## Next-expiry test (silent, data only): next month's contract vs the expiring one on the same signal", ""]
+    nx = wr.load(journal_dir, next_expiry=True) if journal_dir else []
+    if not nx:
+        return L + ["- No near-expiry signal has been paper-traded on next month's contract yet.", ""]
+    L += ["| Date | Stock | Side | Expiring: entry | result | Plan A | Next month: entry | result | Plan A | cost/lot | over budget |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    tot = {"n": 0, "t1n": 0, "t1o": 0, "an": 0.0, "ao": 0.0}
+    for t in sorted(nx, key=lambda x: (x["date"], x.get("entry_clock") or "")):
+        near = [r for r in rows if r.get("date") == t["date"] and r.get("symbol") == t["symbol"] and r.get("option_type") == t["option_type"]]
+        o = min(near, key=lambda x: x.get("entry_clock") or "") if near else None
+        res = lambda x: ("T1+" if x.get("t1_reached") else "stop/none") if x else "-"
+        lot = (t.get("entry") or 0) * (t.get("lot_size") or 0)
+        L.append(f"| {t['date']} | {t['symbol']} | {t['option_type']} | {(o or {}).get('entry', '-')} | {res(o)} | {money((o or {}).get('a_pnl') or 0)} | {t.get('entry')} | {res(t)} | {money(t.get('a_pnl') or 0)} | Rs {lot:,.0f} | {'yes' if lot > 20000 else 'no'} |")
+        tot["n"] += 1
+        tot["t1n"] += 1 if t.get("t1_reached") else 0
+        tot["t1o"] += 1 if (o and o.get("t1_reached")) else 0
+        tot["an"] += t.get("a_pnl") or 0
+        tot["ao"] += (o or {}).get("a_pnl") or 0
+    L += ["", f"Totals: {tot['n']} signals; expiring contract {tot['t1o']} reached T1, Plan A {money(tot['ao'])}; next month {tot['t1n']} reached T1, Plan A {money(tot['an'])}. Judge at the weekly meeting once there are about 20 samples.", ""]
+    return L
+
+
 def _summ(rows, idx):
     sel = [rows[i] for i in sorted(idx)]
     s = wr.stats(sel)
@@ -595,6 +619,7 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
     L += package_check_lines(rows, journal_dir)
+    L += next_expiry_lines(rows, journal_dir)
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:
         import change_review

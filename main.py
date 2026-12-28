@@ -232,7 +232,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         "day_log": _fresh_day_log(), "watchlisted_today": set(),
         "eod_warned_today": set(), "last_snap_by_symbol": {},
         "scans": 0, "symbols_scanned": 0, "scan_secs": [], "suppressed_logged": set(),
-        "alerts_sent_today": 0, "daily_cap_hit": False, "skipped_budget": {}, "shadow_symbols": set(), "pkg_twins": set(), "shadow_cheaper": set(), "silent_count": 0, "last_scan_done_at": None, "preloaded": False,
+        "alerts_sent_today": 0, "daily_cap_hit": False, "skipped_budget": {}, "shadow_symbols": set(), "pkg_twins": set(), "next_expiry_done": set(), "shadow_cheaper": set(), "silent_count": 0, "last_scan_done_at": None, "preloaded": False,
         "alerts_by_symbol": {s.strip().upper(): 1 for s in (already_alerted or []) if s.strip()}, "closed_checked": not skip_if_closed,
         "watchlist_score_history": {},  # {(symbol, bias): last-seen score} -
                                         # used to only alert when a setup is
@@ -676,6 +676,37 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return "pkg_put_nifty"
         return None
 
+    def _shadow_next_expiry(r, idea):
+        """DATA ONLY (user, 28 Dec 2026): within NEXT_EXPIRY_SHADOW_DAYS of a stock's monthly expiry, paper-trade the SAME signal on the next
+        month's at-the-money contract, silently (journal variant 'next_expiry'). One per stock per day. Never alerts, never blocks."""
+        days = getattr(config, "NEXT_EXPIRY_SHADOW_DAYS", 0)
+        if not days or not account or _is_index_symbol(r.symbol) or r.symbol in state["next_expiry_done"]:
+            return
+        if not hasattr(provider, "next_expiry_leg"):
+            return
+        try:
+            import journal as _jr
+            dte = _jr._days_to_expiry(idea.expiry, today)
+            if dte is None or dte > days:
+                return
+            snap_n = snap_by_symbol.get(r.symbol)
+            leg_n = provider.next_expiry_leg(r.symbol, False, snap_n.spot, idea.option_type) if snap_n else None
+            if leg_n is None or leg_n.ltp <= 0 or leg_n.expiry == idea.expiry:
+                return
+            idea_n = build_trade_idea(snap_n, r, leg=leg_n)
+            if not idea_n:
+                return
+            idea_n.context.update({"variant": "next_expiry", "entry_clock": dt.datetime.now().strftime("%H:%M"),
+                                   "intraday": _intraday_context(r.symbol), "nearest_expiry": idea.expiry, "nearest_entry": idea.entry,
+                                   "nearest_dte": dte, "over_budget_tracked": bool(_over_budget(idea_n.entry, idea_n.lot_size))})
+            _stamp_references(idea_n.context, r.symbol)
+            state["next_expiry_done"].add(r.symbol)
+            if account.open_trade(idea_n, shadow=True) is not None:
+                print(f"[monitor] next-expiry test: {r.symbol} {idea_n.option_type} {idea_n.strike:g} {idea_n.expiry} at Rs {idea_n.entry:.2f} "
+                      f"(nearest {idea.expiry} at Rs {idea.entry:.2f}, {dte} day(s) to expiry) - silent.")
+        except Exception as exc:
+            print(f"[monitor] next-expiry test failed (not fatal): {exc}")
+
     def _over_budget(entry: float, lot_size: int) -> bool:
         cap = max_cost_per_lot()
         return bool(cap) and entry * lot_size > cap
@@ -1088,6 +1119,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 state["alerts_by_symbol"] = {}
                 state["alerts_sent_today"], state["shadow_symbols"] = 0, set()
                 state["pkg_twins"] = set()
+                state["next_expiry_done"] = set()
                 state["shadow_cheaper"] = set()
                 state["silent_count"] = 0
                 state["daily_cap_hit"], state["skipped_budget"] = False, {}
@@ -1340,6 +1372,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 idea = build_trade_idea(snap_r, r)
                 if not idea:
                     continue
+                _shadow_next_expiry(r, idea)       # data only: the same signal on next month's contract when the expiry is near
                 used_strikes = set()
                 if state["alerts_by_symbol"].get(r.symbol, 0) or _alerted_positions(r.symbol):
                     used_strikes = _profit_strikes(r.symbol)   # a repeat call after a PROFIT must use a different strike

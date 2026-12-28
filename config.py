@@ -446,6 +446,10 @@ STOCK_VOLUME_RATIO_MAX = 10.0
 STOCK_MIN_PREMIUM = 5.0               # Rs: the contract's entry price must be at least this (penny premiums stop out on one tick)
 STOCK_PUT_MIN_NIFTY_DOWN_PCT = 0.5    # a stock PUT needs NIFTY at least this % below yesterday's close (calls keep NIFTY_DEAD_ZONE_PCT)
 PACKAGE_START_DATE = "2026-12-28"       # first session under the package: the running totals in the end-of-day summary start a new section from here (also rule_lab.PACKAGE_START)
+# Silent NEXT-EXPIRY test (user, 28 Dec 2026; DATA ONLY - changes no alert): when a stock's nearest monthly expiry is this many calendar days away or
+# fewer, every signal that would alert also gets a silent paper trade on the SAME strike's side at the next month's at-the-money contract (journal
+# variant "next_expiry"), so the weekly meeting can compare the two on real prices. One per stock per day. Set 0 to turn it off.
+NEXT_EXPIRY_SHADOW_DAYS = 3
 
 RELEASE_TAG = "2026-12-28-package"
 RELEASE_NOTES = (
