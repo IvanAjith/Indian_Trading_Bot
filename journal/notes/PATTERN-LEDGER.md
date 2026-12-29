@@ -112,3 +112,8 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 ## 28 Dec 2026 (flat day, package day 1)
 - Replicated: flat NIFTY days (within +-0.3%) give few or no package alerts; silent winners cluster in low-score (60-68), low-volume, penny-premium contracts that the package gates out.
 - Single day: silent T1 rate 11 of 23 (48%) with all gates off; gates removed winners and losers about equally (net silent +787 A).
+
+## 29 Dec 2026 (bearish, NIFTY -0.69%, expiry day)
+- Replicated: alerts come after their silent twin has already moved (TATACONSUM +2 h, AMBUJACEM +2.5 h); penny premiums under Rs 5 make most silent winners (19 of 19 gated).
+- New hypothesis (in-sample): on NIFTY <= -0.3% days, stock puts with premium >= Rs 5 and score 60-64.9 reached T1 47% (98 trades, A +14,530) vs 37% at 70+ (38 trades, A -40,073). Meeting item.
+- Single day: expiry-day contracts spike and reverse inside one minute (TATACONSUM 6.40-8.70 in one 15-minute bar).
