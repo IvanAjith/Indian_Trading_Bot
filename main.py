@@ -27,7 +27,7 @@ import time
 import config
 from data_fetcher import get_provider
 from screener import rank_universe, watchlist_candidates, needs_option_chain, screen_symbol
-from strategy import pick_reasoned_strike, build_trade_idea, _pick_strike, max_cost_per_lot
+from strategy import pick_reasoned_strike, build_trade_idea, _pick_strike, max_cost_per_lot, contract_is_stale
 from paper_trader import PaperTradingAccount
 from telegram_notifier import (
     notify_new_signals, send_telegram_message, format_exit_message, poll_status_requests,
@@ -232,7 +232,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
         "day_log": _fresh_day_log(), "watchlisted_today": set(),
         "eod_warned_today": set(), "last_snap_by_symbol": {},
         "scans": 0, "symbols_scanned": 0, "scan_secs": [], "suppressed_logged": set(),
-        "alerts_sent_today": 0, "daily_cap_hit": False, "skipped_budget": {}, "shadow_symbols": set(), "shadow_cheaper": set(), "silent_count": 0, "last_scan_done_at": None, "preloaded": False,
+        "alerts_sent_today": 0, "daily_cap_hit": False, "skipped_budget": {}, "shadow_symbols": set(), "pkg_twins": set(), "next_expiry_done": set(), "shadow_cheaper": set(), "silent_count": 0, "last_scan_done_at": None, "preloaded": False,
         "alerts_by_symbol": {s.strip().upper(): 1 for s in (already_alerted or []) if s.strip()}, "closed_checked": not skip_if_closed,
         "watchlist_score_history": {},  # {(symbol, bias): last-seen score} -
                                         # used to only alert when a setup is
@@ -676,6 +676,37 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return "pkg_put_nifty"
         return None
 
+    def _shadow_next_expiry(r, idea):
+        """DATA ONLY (user, 28 Dec 2026): within NEXT_EXPIRY_SHADOW_DAYS of a stock's monthly expiry, paper-trade the SAME signal on the next
+        month's at-the-money contract, silently (journal variant 'next_expiry'). One per stock per day. Never alerts, never blocks."""
+        days = getattr(config, "NEXT_EXPIRY_SHADOW_DAYS", 0)
+        if not days or not account or _is_index_symbol(r.symbol) or r.symbol in state["next_expiry_done"]:
+            return
+        if not hasattr(provider, "next_expiry_leg"):
+            return
+        try:
+            import journal as _jr
+            dte = _jr._days_to_expiry(idea.expiry, today)
+            if dte is None or dte > days:
+                return
+            snap_n = snap_by_symbol.get(r.symbol)
+            leg_n = provider.next_expiry_leg(r.symbol, False, snap_n.spot, idea.option_type) if snap_n else None
+            if leg_n is None or leg_n.ltp <= 0 or leg_n.expiry == idea.expiry:
+                return
+            idea_n = build_trade_idea(snap_n, r, leg=leg_n)
+            if not idea_n:
+                return
+            idea_n.context.update({"variant": "next_expiry", "entry_clock": dt.datetime.now().strftime("%H:%M"),
+                                   "intraday": _intraday_context(r.symbol), "nearest_expiry": idea.expiry, "nearest_entry": idea.entry,
+                                   "nearest_dte": dte, "over_budget_tracked": bool(_over_budget(idea_n.entry, idea_n.lot_size))})
+            _stamp_references(idea_n.context, r.symbol)
+            state["next_expiry_done"].add(r.symbol)
+            if account.open_trade(idea_n, shadow=True) is not None:
+                print(f"[monitor] next-expiry test: {r.symbol} {idea_n.option_type} {idea_n.strike:g} {idea_n.expiry} at Rs {idea_n.entry:.2f} "
+                      f"(nearest {idea.expiry} at Rs {idea.entry:.2f}, {dte} day(s) to expiry) - silent.")
+        except Exception as exc:
+            print(f"[monitor] next-expiry test failed (not fatal): {exc}")
+
     def _over_budget(entry: float, lot_size: int) -> bool:
         cap = max_cost_per_lot()
         return bool(cap) and entry * lot_size > cap
@@ -689,8 +720,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return   # too close to the square-off to teach anything
         if config.SILENT_MAX_PER_DAY and state["silent_count"] >= config.SILENT_MAX_PER_DAY:
             return
+        twin = False
         if r.symbol in state["shadow_symbols"] or state["alerts_by_symbol"].get(r.symbol, 0):
-            return
+            # 28 Dec 2026 (data only): a package block on a signal the OLD rules would have alerted gets its own silent paper trade even when
+            # the symbol already has an earlier silent one, so the daily report can show what the old rules' alert would have done.
+            twin = bool(blocked_by and blocked_by.startswith("pkg_") and r.score >= config.ALERT_SCORE
+                        and not state["alerts_by_symbol"].get(r.symbol, 0) and r.symbol not in state["pkg_twins"])
+            if not twin:
+                return
         snap_s = snap_by_symbol.get(r.symbol)
         if snap_s is None:
             return
@@ -700,12 +737,18 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return
         if not idea_s or _over_budget(idea_s.entry, idea_s.lot_size):
             return
+        if contract_is_stale(idea_s.context.get("option_volume"), idea_s.context.get("option_oi")):
+            return          # the contract has not traded today: its price is stale, a paper trade on it would teach nothing
         idea_s.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_s.context["intraday"] = _intraday_context(r.symbol)
         _stamp_references(idea_s.context, r.symbol)
         if blocked_by:
             idea_s.context["blocked_by"] = blocked_by
+        if twin:
+            idea_s.context["variant"] = "pkg_twin"
         if account.open_trade(idea_s, shadow=True) is not None:
+            if twin:
+                state["pkg_twins"].add(r.symbol)
             state["shadow_symbols"].add(r.symbol)
             state["silent_count"] += 1
             print(f"[monitor] silent tracking: {r.symbol} {idea_s.option_type} (score {r.score:.1f}; "
@@ -1077,6 +1120,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 state["suppressed_logged"] = set()
                 state["alerts_by_symbol"] = {}
                 state["alerts_sent_today"], state["shadow_symbols"] = 0, set()
+                state["pkg_twins"] = set()
+                state["next_expiry_done"] = set()
                 state["shadow_cheaper"] = set()
                 state["silent_count"] = 0
                 state["daily_cap_hit"], state["skipped_budget"] = False, {}
@@ -1229,6 +1274,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     leg_c = None
                 if leg_c is not None and _over_budget(leg_c.ltp, leg_c.lot_size):
                     continue  # contract is over the per-lot budget - not interesting for this account
+                if leg_c is not None and contract_is_stale(leg_c.volume, leg_c.oi):
+                    continue  # the contract has not traded today - its price is stale, no heads-up
                 cand_legs[r.symbol] = leg_c
                 key = (r.symbol, r.bias, today.isoformat())
                 if key in state["watchlisted_today"] or (r.symbol, r.bias) in state["signaled_directions_today"]:
@@ -1329,6 +1376,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                 idea = build_trade_idea(snap_r, r)
                 if not idea:
                     continue
+                _shadow_next_expiry(r, idea)       # data only: the same signal on next month's contract when the expiry is near
                 used_strikes = set()
                 if state["alerts_by_symbol"].get(r.symbol, 0) or _alerted_positions(r.symbol):
                     used_strikes = _profit_strikes(r.symbol)   # a repeat call after a PROFIT must use a different strike
@@ -1360,6 +1408,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["skipped_budget"][r.symbol] = atm_cost
                         _shadow_cheaper(r)
                         continue
+                if contract_is_stale(idea.context.get("option_volume"), idea.context.get("option_oi")):
+                    tag = (r.symbol, "stale_contract", today.isoformat())
+                    if tag not in state["suppressed_logged"]:
+                        state["suppressed_logged"].add(tag)
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: its {idea.option_type} {idea.strike:g} contract has not traded today "
+                              f"(volume {idea.context.get('option_volume')}, OI {idea.context.get('option_oi')}) - the price Rs {idea.entry:.2f} is stale.")
+                    _log_blocked(r, "stale_contract")
+                    continue
                 if not package_rules.premium_ok(_is_index_symbol(idea.symbol), idea.entry):
                     tag = (r.symbol, "pkg_min_premium", today.isoformat())
                     if tag not in state["suppressed_logged"]:

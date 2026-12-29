@@ -434,7 +434,7 @@ def _pre_package_set(rows):
         config.PACKAGE_LIVE, config.NO_ALERTS_AFTER = keep
 
 
-def package_check_lines(rows):
+def package_check_lines(rows, journal_dir=None):
     """The agreed 10-session check of the package: live (package) alerts against what the rules before it would have sent on the same days.
     Success = Plan B net of charges above the pre-package replay, return on invested >= 3%, T1 rate >= 50%; revisit if Plan B is more than
     Rs 3,000 below the replay or two weeks lose. Only sessions from PACKAGE_START count."""
@@ -443,24 +443,55 @@ def package_check_lines(rows):
     if not days:
         return L + ["- No session under the package yet.", ""]
     sub = [r for r in rows if r.get("date", "") >= PACKAGE_START]
+    if journal_dir:       # the silent 'twin' trades (a package-blocked re-signal the old rules would have alerted) - they only widen the replay
+        sub += [t for t in wr.load(journal_dir, twins=True) if t.get("date", "") >= PACKAGE_START]
     sets = (("Live (package)", _alert_set(sub)), ("Before the package (replay)", _pre_package_set(sub)))
-    L += [f"Sessions so far: {len(days)} of 10.", "", "| | Alerts | T1 | Plan A | Plan B | Plan B return | Plan B after est. charges |", "|---|---|---|---|---|---|---|"]
+    L += [f"Sessions so far: {len(days)} of 10.", "",
+          "| | Calls | Hit target (T1+) | Stop loss / loss | Profit A (winners) | Loss A (losers) | Plan A net | Plan B net | Plan B return | Plan B after est. charges |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     res = {}
     for name, idx in sets:
         rs = [sub[i] for i in idx]
         n = len(rs)
         t1 = sum(1 for r in rs if r.get("t1_reached"))
+        lost = sum(1 for r in rs if (r.get("a_pnl") or 0) < 0)
         a, b = sum(r.get("a_pnl") or 0 for r in rs), sum(r.get("b_pnl") or 0 for r in rs)
+        gp = sum(r.get("a_pnl") or 0 for r in rs if (r.get("a_pnl") or 0) > 0)
+        gl = sum(r.get("a_pnl") or 0 for r in rs if (r.get("a_pnl") or 0) < 0)
         cb = sum(r.get("b_capital") or 0 for r in rs)
         ch = sum(r.get("est_charges_b") or 80 for r in rs)
         res[name] = (n, t1, b - ch, 100 * b / cb if cb else 0.0)
-        L.append(f"| {name} | {n} | {t1} ({100 * t1 / n:.0f}%) | {money(a)} | {money(b)} | {100 * b / cb if cb else 0:+.1f}% | {money(b - ch)} |" if n else f"| {name} | 0 | - | - | - | - | - |")
+        L.append(f"| {name} | {n} | {t1} ({100 * t1 / n:.0f}%) | {lost} | {money(gp)} | {money(gl)} | {money(a)} | {money(b)} | {100 * b / cb if cb else 0:+.1f}% | {money(b - ch)} |" if n else f"| {name} | 0 | - | - | - | - | - | - | - | - |")
     live, old = res["Live (package)"], res["Before the package (replay)"]
     if live[0]:
         ok = [("Plan B after charges above the replay", live[2] >= old[2]), ("Plan B return >= 3%", live[3] >= 3.0), ("T1 rate >= 50%", live[1] / live[0] >= 0.5),
               ("not more than Rs 3,000 below the replay", live[2] >= old[2] - 3000)]
         L += ["", "Criteria so far: " + "; ".join(f"{k}: {'yes' if v else 'NO'}" for k, v in ok) + "."]
     return L + [""]
+
+
+def next_expiry_lines(rows, journal_dir):
+    """Silent next-month test (28 Dec 2026, data only): near-expiry signals that were also paper-traded on next month's contract.
+    Each is shown next to the same signal on the nearest (expiring) contract - the row the bot actually tracked for that stock that day."""
+    L = ["## Next-expiry test (silent, data only): next month's contract vs the expiring one on the same signal", ""]
+    nx = wr.load(journal_dir, next_expiry=True) if journal_dir else []
+    if not nx:
+        return L + ["- No near-expiry signal has been paper-traded on next month's contract yet.", ""]
+    L += ["| Date | Stock | Side | Expiring: entry | result | Plan A | Next month: entry | result | Plan A | cost/lot | over budget |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    tot = {"n": 0, "t1n": 0, "t1o": 0, "an": 0.0, "ao": 0.0}
+    for t in sorted(nx, key=lambda x: (x["date"], x.get("entry_clock") or "")):
+        near = [r for r in rows if r.get("date") == t["date"] and r.get("symbol") == t["symbol"] and r.get("option_type") == t["option_type"]]
+        o = min(near, key=lambda x: x.get("entry_clock") or "") if near else None
+        res = lambda x: ("T1+" if x.get("t1_reached") else "stop/none") if x else "-"
+        lot = (t.get("entry") or 0) * (t.get("lot_size") or 0)
+        L.append(f"| {t['date']} | {t['symbol']} | {t['option_type']} | {(o or {}).get('entry', '-')} | {res(o)} | {money((o or {}).get('a_pnl') or 0)} | {t.get('entry')} | {res(t)} | {money(t.get('a_pnl') or 0)} | Rs {lot:,.0f} | {'yes' if lot > 20000 else 'no'} |")
+        tot["n"] += 1
+        tot["t1n"] += 1 if t.get("t1_reached") else 0
+        tot["t1o"] += 1 if (o and o.get("t1_reached")) else 0
+        tot["an"] += t.get("a_pnl") or 0
+        tot["ao"] += (o or {}).get("a_pnl") or 0
+    L += ["", f"Totals: {tot['n']} signals; expiring contract {tot['t1o']} reached T1, Plan A {money(tot['ao'])}; next month {tot['t1n']} reached T1, Plan A {money(tot['an'])}. Judge at the weekly meeting once there are about 20 samples.", ""]
+    return L
 
 
 def _summ(rows, idx):
@@ -587,7 +618,8 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Would alert: {_fmt(_summ(today, live))}.",
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
-    L += package_check_lines(rows)
+    L += package_check_lines(rows, journal_dir)
+    L += next_expiry_lines(rows, journal_dir)
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:
         import change_review
