@@ -455,10 +455,16 @@ PACKAGE_START_DATE = "2026-12-28"       # first session under the package: the r
 # Silent NEXT-EXPIRY test (user, 28 Dec 2026; DATA ONLY - changes no alert): when a stock's nearest monthly expiry is this many calendar days away or
 # fewer, every signal that would alert also gets a silent paper trade on the SAME strike's side at the next month's at-the-money contract (journal
 # variant "next_expiry"), so the weekly meeting can compare the two on real prices. One per stock per day. Set 0 to turn it off.
-NEXT_EXPIRY_SHADOW_DAYS = 3
+NEXT_EXPIRY_SHADOW_DAYS = 0        # 29 Dec: the roll below is now LIVE, so the shadow test is off (set 3 to log next-month twins again)
+# NEXT-EXPIRY ROLL, LIVE (user decision, 29 Dec 2026, from the next session): for STOCKS, when the nearest monthly expiry is this many calendar days
+# away or fewer (0 = expiry day), the bot skips that series and scans, scores and alerts on the NEXT month's contracts instead. This avoids the
+# penny premiums, stale prices and thin spikes of the last sessions (TATACONSUM and AMBUJACEM on 29 Dec). Indexes keep their own (weekly) expiry.
+# 0 = off (always the nearest expiry). With a Tuesday monthly expiry this applies on the Monday and the Tuesday itself.
+NEXT_EXPIRY_ROLL_DAYS = 2
 
 RELEASE_TAG = "2026-12-28-package"
 RELEASE_NOTES = (
+    "29 Dec: stock options within 2 days of the monthly expiry now use the NEXT month's contracts (NEXT_EXPIRY_ROLL_DAYS = 2; first applies 25-27 Jan 2027, as 30 Dec is already the January series); contracts that have not traded today are never alerted (stale-price guard); "
     "28 Dec: PACKAGE LIVE (24 Dec meeting, package_rules.py): stock alert at score 65 before 11:00, stock volume 0.8-10x, no alerts from 13:30, premium at least Rs 5, stock puts need NIFTY <= -0.5%; stop 20% / T1 +15% unchanged; silent index tests still run to 14:45; "
     "23 Dec (logging only): a second run on the same day no longer overwrites the first run's regime/scores/blocked/after-exit/daylimits files, and the running totals keep a restarted day's earlier trades; "
     "23 Dec: if a GitHub Actions run is cancelled (SIGINT/SIGTERM) the bot now closes open paper positions at the last price, saves the journal and sends a short 'session stopped early' summary instead of just dying (no trading rule change); "

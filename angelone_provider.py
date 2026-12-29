@@ -439,6 +439,13 @@ class AngelOneDataProvider:
         if not expiries:
             return None, []
         nearest_expiry = expiries[0]
+        roll = getattr(config, "NEXT_EXPIRY_ROLL_DAYS", 0) or 0
+        if roll and not is_index and len(expiries) > 1:      # 29 Dec 2026: a stock series within `roll` days of expiry is skipped for the next month's
+            try:
+                if (self._parse_expiry(nearest_expiry) - today).days <= roll:
+                    nearest_expiry = expiries[1]
+            except Exception:
+                pass
         this_expiry = [i for i in instruments if i["expiry"] == nearest_expiry]
 
         # Fixed-count window around ATM instead of a %-band - a %-band scales
