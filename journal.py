@@ -128,6 +128,7 @@ def facts(pos) -> dict:
         "spot_chg_pct": ctx.get("spot_chg_pct"), "nifty_chg_pct": ctx.get("nifty_chg_pct"),
         "release": getattr(config, "RELEASE_TAG", None), "gates": active_gates(),
         "dte": _days_to_expiry(pos.expiry, (opened or dt.datetime.now()).date()),
+        "option_volume": ctx.get("option_volume"), "option_oi": ctx.get("option_oi"),
         "blocked_by": ctx.get("blocked_by"),
         "sector": ctx.get("sector"), "sector_chg_pct": ctx.get("sector_chg_pct"),
         "sector_peers": ctx.get("sector_peers"), "sector_up_share": ctx.get("sector_up_share"),

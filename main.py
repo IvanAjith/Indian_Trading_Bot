@@ -27,7 +27,7 @@ import time
 import config
 from data_fetcher import get_provider
 from screener import rank_universe, watchlist_candidates, needs_option_chain, screen_symbol
-from strategy import pick_reasoned_strike, build_trade_idea, _pick_strike, max_cost_per_lot
+from strategy import pick_reasoned_strike, build_trade_idea, _pick_strike, max_cost_per_lot, contract_is_stale
 from paper_trader import PaperTradingAccount
 from telegram_notifier import (
     notify_new_signals, send_telegram_message, format_exit_message, poll_status_requests,
@@ -737,6 +737,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return
         if not idea_s or _over_budget(idea_s.entry, idea_s.lot_size):
             return
+        if contract_is_stale(idea_s.context.get("option_volume"), idea_s.context.get("option_oi")):
+            return          # the contract has not traded today: its price is stale, a paper trade on it would teach nothing
         idea_s.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_s.context["intraday"] = _intraday_context(r.symbol)
         _stamp_references(idea_s.context, r.symbol)
@@ -1272,6 +1274,8 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     leg_c = None
                 if leg_c is not None and _over_budget(leg_c.ltp, leg_c.lot_size):
                     continue  # contract is over the per-lot budget - not interesting for this account
+                if leg_c is not None and contract_is_stale(leg_c.volume, leg_c.oi):
+                    continue  # the contract has not traded today - its price is stale, no heads-up
                 cand_legs[r.symbol] = leg_c
                 key = (r.symbol, r.bias, today.isoformat())
                 if key in state["watchlisted_today"] or (r.symbol, r.bias) in state["signaled_directions_today"]:
@@ -1404,6 +1408,14 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["skipped_budget"][r.symbol] = atm_cost
                         _shadow_cheaper(r)
                         continue
+                if contract_is_stale(idea.context.get("option_volume"), idea.context.get("option_oi")):
+                    tag = (r.symbol, "stale_contract", today.isoformat())
+                    if tag not in state["suppressed_logged"]:
+                        state["suppressed_logged"].add(tag)
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: its {idea.option_type} {idea.strike:g} contract has not traded today "
+                              f"(volume {idea.context.get('option_volume')}, OI {idea.context.get('option_oi')}) - the price Rs {idea.entry:.2f} is stale.")
+                    _log_blocked(r, "stale_contract")
+                    continue
                 if not package_rules.premium_ok(_is_index_symbol(idea.symbol), idea.entry):
                     tag = (r.symbol, "pkg_min_premium", today.isoformat())
                     if tag not in state["suppressed_logged"]:

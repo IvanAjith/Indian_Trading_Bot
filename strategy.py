@@ -266,12 +266,22 @@ def build_trade_idea(snapshot: UnderlyingSnapshot, screen_result: ScreenResult, 
             "spot_chg_pct": round((snapshot.spot / snapshot.prev_close - 1) * 100, 2) if snapshot.prev_close else None,
             "is_index": is_index(snapshot.symbol),
             "cost_per_lot": round(entry * max(int(leg.lot_size or 1), 1), 2),
+            "option_volume": int(leg.volume or 0), "option_oi": int(leg.oi or 0),      # the contract's OWN traded volume / open interest now (data + stale-contract guard)
             "score_parts": dict(getattr(screen_result, "parts", {}) or {}),
             "trend_daily": dict(getattr(screen_result, "trend", {}) or {}),
             "rules_version": config.RULES_VERSION,
             **({"strike_pick": list(strike_pick["reasons"]), "variant": "reasoned_strike"} if strike_pick else {}),
         },
     )
+
+
+def contract_is_stale(volume, oi) -> bool:
+    """True when the option contract has not really traded today (its last price is a leftover from an earlier day). Off when both limits are 0."""
+    min_v = getattr(config, "ALERT_MIN_CONTRACT_VOLUME", 0) or 0
+    min_o = getattr(config, "ALERT_MIN_CONTRACT_OI", 0) or 0
+    if not min_v and not min_o:
+        return False
+    return int(volume or 0) < min_v or int(oi or 0) < min_o
 
 
 def position_size(capital: float, entry_premium: float, lot_size: int = 1) -> int:

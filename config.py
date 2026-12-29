@@ -276,6 +276,12 @@ STRIKE_MIN_DELTA_VS_ATM = 0.6
 STRIKE_MAX_MOVE_ATR_FRAC = 0.35
 STRIKE_MIN_VOLUME = 200
 STRIKE_MIN_OI = 1000
+# LIVE-CONTRACT GUARD (29 Dec 2026 bug fix, after AMBUJACEM 325 PE was alerted at Rs 8.65 while the contract had NOT traded at all that day: volume 0, OI 0,
+# spot 2.35 above the strike - the price was a stale last-traded quote). An alert (and a silent paper trade) needs the contract itself to have
+# traded today and to have open interest. The signal is logged in blocked-<date>.jsonl as "stale_contract" (no paper trade is opened on a stale price).
+# 0 = off. Raise the numbers later if the data (journal fields option_volume / option_oi) shows thin contracts do worse.
+ALERT_MIN_CONTRACT_VOLUME = 1
+ALERT_MIN_CONTRACT_OI = 1
 STRIKE_OI_WALL_RATIO = 1.5         # an opposing OI "wall" = a strike with at least this x the OI of the candidate
 
 # ---------------------------------------------------------------------------
