@@ -117,3 +117,8 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - Replicated: alerts come after their silent twin has already moved (TATACONSUM +2 h, AMBUJACEM +2.5 h); penny premiums under Rs 5 make most silent winners (19 of 19 gated).
 - New hypothesis (in-sample): on NIFTY <= -0.3% days, stock puts with premium >= Rs 5 and score 60-64.9 reached T1 47% (98 trades, A +14,530) vs 37% at 70+ (38 trades, A -40,073). Meeting item.
 - Single day: expiry-day contracts spike and reverse inside one minute (TATACONSUM 6.40-8.70 in one 15-minute bar).
+
+## 30 Dec 2026 (NIFTY +0.75% -> -0.76%, first day on the January series)
+- New: when NIFTY crosses -0.5% the package releases many correlated put alerts at once (8 in 40 minutes); the -0.5% put rule delayed or blocked 6 puts (NATIONALUM, RVNL, JIOFIN ...) that the old rules would have sent 30-35 minutes earlier.
+- Replicated: alerts came after silent twins had moved; contract liquidity is mostly fine (only RVNL thin: 14 lots).
+- Data oddity: bad FINNIFTY index-trigger quote (Rs 3,515) spoils the silent footer total.

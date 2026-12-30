@@ -25,3 +25,4 @@ After the TATACONSUM / AMBUJACEM expiry-day alerts the user decided: keep it liv
 (append one row per session: date | alerts | T1 | Plan A | Plan B | replay Plan B | note)
 | 2026-12-28 | 0 | 0 | 0 | 0 | 0 (old rules also 0) | flat day, NIFTY -0.34% to +0.3%; 4 gated signals, 11 of 23 silent trades reached T1 and all were gated out |
 | 2026-12-29 | 2 | 1 | +239 | +495 | +495 (old rules identical) | expiry day, NIFTY -0.69%; TATACONSUM T1 spike, AMBUJACEM stale-contract loss (guard merged after the session) |
+| 2026-12-30 | 10 | 8 | +49,624 | +21,956 | old rules replay (3 days) +30,649 vs package +22,451 | NIFTY +0.75 -> -0.76; 8 put alerts 12:49-13:25; revisit trigger met (B below the replay by more than Rs 3,000); realistic Rs 50k Plan B +12,815 |
