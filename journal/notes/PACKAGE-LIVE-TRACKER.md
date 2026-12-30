@@ -21,6 +21,9 @@ Idea: when the stock-option monthly expiry is 0-3 days away (29 Dec this month),
 ## UPDATE 29 Dec 2026: next-expiry roll is now LIVE (user decision)
 After the TATACONSUM / AMBUJACEM expiry-day alerts the user decided: keep it live from the next session, together with the package. Stock options within 2 calendar days of the monthly expiry (the Monday and the Tuesday expiry day) use the NEXT month's contracts for scanning, scoring and alerts (config.NEXT_EXPIRY_ROLL_DAYS = 2; angelone_provider._pick_near_atm; indexes unchanged). Because 29 Dec was the December expiry, 30 Dec is already the January series, so the first day it changes anything is Mon 25 Jan 2027. The silent shadow test is off (NEXT_EXPIRY_SHADOW_DAYS = 0). Also live: stale-contract guard (no alert on a contract that has not traded today). Watch on 25-27 Jan: premiums, how many alerts, cost per lot against the Rs 20,000 budget (next month costs more per lot), and T1 rate.
 
+## User's success test (31 Dec 2026)
+After the 30 Dec check showed Plan B Rs 7,793 (after charges) below the old-rules replay, the user said the gap does not matter as long as every WEEK is positive after brokerage and charges, with fewer, better-quality calls. The pack (2027-01-01-WEEKLY-MEETING-PACK-DRAFT.md) therefore treats a negative Plan B week after charges as the revisit trigger, and shows both numbers. To be confirmed at the meeting.
+
 ## Sessions
 (append one row per session: date | alerts | T1 | Plan A | Plan B | replay Plan B | note)
 | 2026-12-28 | 0 | 0 | 0 | 0 | 0 (old rules also 0) | flat day, NIFTY -0.34% to +0.3%; 4 gated signals, 11 of 23 silent trades reached T1 and all were gated out |
