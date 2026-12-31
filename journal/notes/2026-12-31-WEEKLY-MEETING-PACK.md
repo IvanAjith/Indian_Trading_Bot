@@ -1,4 +1,4 @@
-# Weekly meeting pack - Friday 1 Jan 2027 (DRAFT, numbers to 31 Dec; refresh after the Friday 1 Jan session)
+# Weekly meeting pack - Thursday 31 Dec 2026 (held early: 1 Jan is a market holiday; numbers to 31 Dec)
 
 Standing format: WEEKLY-MEETING-FORMAT.md. Every number is replay on journal rows (alerted + silent + pkg_twin); package rules were chosen on data to 22 Dec, so 28-30 Dec are the only out-of-sample days (flagged below). User's test for success (31 Dec): **a positive Plan B week AFTER charges, with fewer, better calls** - missing 1,000-3,000 against another rule set is acceptable.
 
