@@ -1,19 +1,19 @@
-# Weekly meeting pack - Friday 1 Jan 2027 (DRAFT, numbers to 30 Dec; refresh after the Thursday 31 Dec and Friday 1 Jan sessions)
+# Weekly meeting pack - Friday 1 Jan 2027 (DRAFT, numbers to 31 Dec; refresh after the Friday 1 Jan session)
 
 Standing format: WEEKLY-MEETING-FORMAT.md. Every number is replay on journal rows (alerted + silent + pkg_twin); package rules were chosen on data to 22 Dec, so 28-30 Dec are the only out-of-sample days (flagged below). User's test for success (31 Dec): **a positive Plan B week AFTER charges, with fewer, better calls** - missing 1,000-3,000 against another rule set is acceptable.
 
 ## 0. The one-minute view
-- Package live 28-30 Dec: 12 alerts, 9 reached T1, 1 loss; A +49,862, B +22,451, after charges +21,531 (+13% on invested). Out-of-sample, 3 days, one of them a +49.6k day.
-- Correction to what I said on 30 Dec: the 'revisit trigger' was 'Plan B more than Rs 3,000 below the old rules'; the actual gap after charges is Rs 7,793 (package +21,531 vs old rules replay +29,324). You said that gap is acceptable as long as every week is positive after charges, so the trigger is not treated as failed unless a week turns negative; the data is below so you can confirm.
+- Package live 28-31 Dec: 13 alerts, 9 reached T1, 2 losses; A +48,568, B +21,803, after charges +20,803 (+11.4% on invested). Out-of-sample, 4 days, one of them a +49.6k day; 31 Dec was one loss (ICICIGI -1,295) on a flat day.
+- Correction to what I said on 30 Dec: the 'revisit trigger' was 'Plan B more than Rs 3,000 below the old rules'; the actual gap after charges is Rs 7,793 (package +20,803 vs old rules replay +28,596, 4 sessions). You said that gap is acceptable as long as every week is positive after charges, so the trigger is not treated as failed unless a week turns negative; the data is below so you can confirm.
 - Over all 6 weeks the package is positive after charges in 6 of 6 weeks, the rules before it in 4 of 6.
 
 ## 1. What we learned (results by release)
 | Set | Alerts | T1 | Plan A | Plan B (return) | Plan B after charges | Weeks positive (after charges) | Worst day (B) | Plan B on Rs 50k with real timing | Max open together |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 no gates (score 70, cutoff 14:45) | 201 | 42% | -23,792 | -20,492 (-0.7%) | -35,427 | 2 of 6 | -23,068 | -6,885 (141 of 201) | 13 |
-| 1 + day-move 0.5% + NIFTY strict gate | 160 | 44% | +274 | -4,098 (-0.2%) | -15,835 | 4 of 6 | -20,197 | -691 (120 of 160) | 12 |
-| 2 + dead zone 0.2% (live until 27 Dec) | 116 | 52% | +73,582 | +36,657 (+2.3%) | +28,226 | 4 of 6 | -11,346 | +24,436 (95 of 116) | 12 |
-| 3 + package (live from 28 Dec) | 55 | 75% | +130,326 | +68,761 (+9.0%) | +64,645 | 6 of 6 | -2,959 | +52,107 (47 of 55) | 8 |
+| 0 no gates (score 70, cutoff 14:45) | 205 | 41% | -44,321 | -30,756 (-1.0%) | -45,989 | 2 of 6 | -23,068 | -16,502 (144 of 205) | 13 |
+| 1 + day-move 0.5% + NIFTY strict gate | 161 | 43% | -1,021 | -4,746 (-0.2%) | -16,563 | 4 of 6 | -20,197 | -1,339 (121 of 161) | 12 |
+| 2 + dead zone 0.2% (live until 27 Dec) | 117 | 51% | +72,287 | +36,010 (+2.3%) | +27,498 | 4 of 6 | -11,346 | +23,789 (96 of 117) | 12 |
+| 3 + package (live from 28 Dec) | 56 | 73% | +129,031 | +68,114 (+8.7%) | +63,916 | 6 of 6 | -2,959 | +51,459 (48 of 56) | 8 |
 
 Weekly Plan B after estimated charges (replay): 
 | Week of | Rules before the package: alerts / T1 / losses / B after charges | Package: alerts / T1 / losses / B after charges |
@@ -23,7 +23,7 @@ Weekly Plan B after estimated charges (replay):
 | 7 Dec | 25 / 15 / 7 / +26,423 | 16 / 11 / 4 / +19,617 |
 | 14 Dec | 26 / 11 / 14 / -17,732 | 10 / 7 / 3 / +4,362 |
 | 21 Dec | 32 / 14 / 17 / -17,630 | 11 / 9 / 2 / +8,651 |
-| 28 Dec (3 sessions) | 17 / 13 / 2 / +29,324 | 12 / 9 / 1 / +21,531 |
+| 28 Dec (4 sessions) | 18 / 13 / 3 / +28,596 | 13 / 9 / 2 / +20,803 |
 Per alert (Plan B before charges): package +1,250 (alerts per day 3.1, 11 losing alerts of 55, average loser -1,974, average winner +2,056) against +316 for the rules before it (116 alerts, 5.5 per day, 48 losers, average loser -1,866). Month at 21 sessions: package about 65 alerts; weekly Plan B after charges ranged +1,836 to +21,531 (average of the last five full weeks about +12,500); the rules before it ranged -17,732 to +29,324.
 
 Blocked-signal log (30 Dec): 35 blocked lines: 12 dead zone, 11 put/NIFTY -0.5%, 9 volume floor, 2 premium floor, 1 against the day's move; 9 would have alerted under the old rules and all but one of those won (replay).
@@ -41,14 +41,14 @@ Package tweaks, replay on all rows (one change each):
 
 | Set | Alerts | T1 | Plan A | Plan B (return) | Plan B after charges | Weeks positive (after charges) | Worst day (B) | Plan B on Rs 50k with real timing | Max open together |
 |---|---|---|---|---|---|---|---|---|---|
-| package as live | 55 | 75% | +130,326 | +68,761 (+9.0%) | +64,645 | 6 of 6 | -2,959 | +52,107 (47 of 55) | 8 |
-| put rule NIFTY <= -0.3% (not -0.5%) | 62 | 73% | +138,864 | +69,396 (+8.2%) | +64,787 | 6 of 6 | -4,356 | +53,071 (54 of 62) | 8 |
-| put rule NIFTY <= -0.4% | 60 | 75% | +143,991 | +71,960 (+8.6%) | +67,469 | 6 of 6 | -4,356 | +55,635 (52 of 60) | 8 |
-| volume floor 0.5x (not 0.8x) | 67 | 69% | +128,506 | +70,562 (+7.5%) | +65,552 | 6 of 6 | -2,959 | +56,557 (54 of 67) | 10 |
-| put -0.3% + volume 0.5x | 76 | 66% | +122,895 | +64,044 (+6.1%) | +58,394 | 5 of 6 | -5,316 | +50,369 (63 of 76) | 10 |
-| premium floor Rs 3 (not 5) | 56 | 75% | +131,383 | +69,895 (+9.1%) | +65,715 | 6 of 6 | -2,959 | +53,240 (48 of 56) | 8 |
-| early score 65 -> 70 (no early rule) | 51 | 69% | +96,769 | +48,493 (+6.7%) | +44,670 | 5 of 6 | -3,727 | +31,839 (43 of 51) | 8 |
-| no 13:30 cutoff (14:45) | 64 | 67% | +130,407 | +69,702 (+7.7%) | +64,899 | 6 of 6 | -2,959 | +53,048 (56 of 64) | 8 |
+| package as live | 56 | 73% | +129,031 | +68,114 (+8.7%) | +63,916 | 6 of 6 | -2,959 | +51,459 (48 of 56) | 8 |
+| put rule NIFTY <= -0.3% (not -0.5%) | 63 | 71% | +137,569 | +68,748 (+7.9%) | +64,059 | 6 of 6 | -4,356 | +52,424 (55 of 63) | 8 |
+| put rule NIFTY <= -0.4% | 61 | 74% | +142,696 | +71,312 (+8.4%) | +66,741 | 6 of 6 | -4,356 | +54,988 (53 of 61) | 8 |
+| volume floor 0.5x (not 0.8x) | 68 | 68% | +127,211 | +69,915 (+7.3%) | +64,824 | 6 of 6 | -2,959 | +55,909 (55 of 68) | 10 |
+| put -0.3% + volume 0.5x | 77 | 65% | +121,600 | +63,397 (+5.9%) | +57,665 | 5 of 6 | -5,316 | +49,721 (64 of 77) | 10 |
+| premium floor Rs 3 (not 5) | 57 | 74% | +130,088 | +69,247 (+8.8%) | +64,987 | 6 of 6 | -2,959 | +52,593 (49 of 57) | 8 |
+| early score 65 -> 70 (no early rule) | 52 | 67% | +95,474 | +47,846 (+6.5%) | +43,941 | 5 of 6 | -3,727 | +31,191 (44 of 52) | 8 |
+| no 13:30 cutoff (14:45) | 65 | 66% | +129,112 | +69,055 (+7.5%) | +64,171 | 6 of 6 | -2,959 | +52,400 (57 of 65) | 8 |
 
 | # | Recommendation | Evidence | Trade-off | Do nothing alternative |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ Not recommended: no 13:30 cutoff (T1 67% vs 75%), early score 70 (B after charge
 Single: R1 alone; R2 alone; R4 alone. Combined R1 + R2 is worse than either (B after charges 58,394). Recommended live set: R4 (liquidity floor, protects against thin contracts) and nothing else; R1 as a shadow.
 
 ## 7. Money if we apply them
-See the tables in section 1 and 4: B after charges per week, worst day, 'Plan B on Rs 50k with real timing' column (the capital-constrained number), max open together. Week-to-week range of the package: +1,836 to +21,531 after charges. Realistic ceiling: Rs 50k account for Plan B and Rs 100k for Plan A cannot take every alert on a day like 30 Dec (6 of 10 and 5 of 10).
+See the tables in section 1 and 4: B after charges per week, worst day, 'Plan B on Rs 50k with real timing' column (the capital-constrained number), max open together. Week-to-week range of the package: +1,836 to +20,803 after charges (this week so far). Realistic ceiling: Rs 50k account for Plan B and Rs 100k for Plan A cannot take every alert on a day like 30 Dec (6 of 10 and 5 of 10).
 
 ## 8. Decisions needed
 1. Confirm the success test: positive Plan B week after charges (instead of the Rs 3,000 gap rule).

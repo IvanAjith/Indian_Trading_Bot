@@ -122,3 +122,7 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 - New: when NIFTY crosses -0.5% the package releases many correlated put alerts at once (8 in 40 minutes); the -0.5% put rule delayed or blocked 6 puts (NATIONALUM, RVNL, JIOFIN ...) that the old rules would have sent 30-35 minutes earlier.
 - Replicated: alerts came after silent twins had moved; contract liquidity is mostly fine (only RVNL thin: 14 lots).
 - Data oddity: bad FINNIFTY index-trigger quote (Rs 3,515) spoils the silent footer total.
+
+## 31 Dec 2026 (flat NIFTY, package day 4)
+- Replicated: on flat NIFTY days stock puts lose (28 silent puts, 5 reached T1, A -77,123); the NIFTY dead zone blocks them.
+- Single day: marginal pass (NIFTY +0.22% vs the 0.2% dead zone) lost -3.5%.
