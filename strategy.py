@@ -275,12 +275,17 @@ def build_trade_idea(snapshot: UnderlyingSnapshot, screen_result: ScreenResult, 
     )
 
 
-def contract_is_stale(volume, oi) -> bool:
-    """True when the option contract has not really traded today (its last price is a leftover from an earlier day). Off when both limits are 0."""
+def contract_is_stale(volume, oi, lot_size=None) -> bool:
+    """True when the option contract has not really traded today (its last price is a leftover from an earlier day), or has traded fewer than
+    ALERT_MIN_CONTRACT_LOTS lots (31 Dec 2026: thin contracts such as RVNL, 14 lots, give prices you cannot trade on). Off when all limits are 0.
+    volume is in shares (as the broker reports it); lot_size turns it into lots."""
     min_v = getattr(config, "ALERT_MIN_CONTRACT_VOLUME", 0) or 0
     min_o = getattr(config, "ALERT_MIN_CONTRACT_OI", 0) or 0
-    if not min_v and not min_o:
+    min_lots = getattr(config, "ALERT_MIN_CONTRACT_LOTS", 0) or 0
+    if not min_v and not min_o and not min_lots:
         return False
+    if min_lots and lot_size:
+        min_v = max(min_v, int(min_lots) * int(lot_size))
     return int(volume or 0) < min_v or int(oi or 0) < min_o
 
 
