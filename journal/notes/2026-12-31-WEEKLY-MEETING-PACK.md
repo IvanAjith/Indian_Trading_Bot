@@ -60,6 +60,8 @@ Package tweaks, replay on all rows (one change each):
 | R6 | NIFTY index alerts: choose a trigger (vwap_flip best so far) | silent index triggers table in the lab report | few samples | wait 1-2 weeks more (user decision 24 Dec) |
 Not recommended: no 13:30 cutoff (T1 67% vs 75%), early score 70 (B after charges -20,000), premium floor Rs 3 (+1,000, within noise).
 
+## Decisions taken at the meeting: see 2026-12-31-DECISIONS-AND-YEAR-REVIEW.md
+
 ## 5. Earlier discussions - still valid?
 | Item | Status |
 |---|---|

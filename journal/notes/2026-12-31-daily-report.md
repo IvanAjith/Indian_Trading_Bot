@@ -13,3 +13,15 @@ NIFTY: flat all day (+0.22% at the alert, neutral readings; first bullish 13:08)
 **7. Recommendations:** none to build today. Observation for the meeting: the one alert of a flat day passed the dead zone by 0.02 points and lost - the 0.2% dead zone is working as a filter on flat days (it blocked 6 puts worth about -Rs 30,000 today) but its edge is a cliff, not a band; do not change one rule on one day.
 **8. Agenda added:** weekly table is positive after charges; flat-day behaviour of the package (28 Dec 0 alerts, 31 Dec 1 alert, both flat); confirm the success test; R1-R6 as in the draft pack.
 **9. Patterns:** replicated - on flat NIFTY days stock puts lose (28 puts, 5 T1 today); single day - a marginal pass (NIFTY +0.22 vs +0.20) on a flat day lost; silent after-13:30 winners again (KAYNES, PAGEIND +7,600 A) - the 13:30 cutoff cost 2 winners today and 1 loser (replay: no 13:30 cutoff has T1 67% vs 75%, so keep).
+
+## What the package saved (replay of the same days; before charges)
+
+| Period | Package: calls / Plan A / Plan B | Before the package (dead zone, no package): calls / Plan A / Plan B | Saved vs before (A / B) | No gates at all: calls / Plan A / Plan B | Saved vs no gates (A / B) |
+|---|---|---|---|---|---|
+| Today | 1 / -₹1,295 / -₹648 | 1 / -₹1,295 / -₹648 | ₹0 / ₹0 | 4 / -₹20,528 / -₹10,264 | +₹19,234 / +₹9,617 |
+| Week to date | 13 / +₹48,568 / +₹21,803 | 18 / +₹75,327 / +₹30,002 | -₹26,759 / -₹8,198 | 22 / +₹58,046 / +₹21,362 | -₹9,479 / +₹442 |
+| Month to date | 53 / +₹118,361 / +₹61,958 | 111 / +₹64,025 / +₹31,059 | +₹54,335 / +₹30,900 | 197 / -₹45,436 / -₹32,134 | +₹163,797 / +₹94,092 |
+| Year to date | 56 / +₹129,031 / +₹68,114 | 117 / +₹72,287 / +₹36,010 | +₹56,743 / +₹32,104 | 205 / -₹44,321 / -₹30,756 | +₹173,351 / +₹98,870 |
+| Package era (from 2026-12-28) | 13 / +₹48,568 / +₹21,803 | 18 / +₹75,327 / +₹30,002 | -₹26,759 / -₹8,198 | 22 / +₹58,046 / +₹21,362 | -₹9,479 / +₹442 |
+| All history | 56 / +₹129,031 / +₹68,114 | 117 / +₹72,287 / +₹36,010 | +₹56,743 / +₹32,104 | 205 / -₹44,321 / -₹30,756 | +₹173,351 / +₹98,870 |
+
