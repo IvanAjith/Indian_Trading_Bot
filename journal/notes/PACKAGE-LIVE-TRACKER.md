@@ -29,4 +29,4 @@ After the 30 Dec check showed Plan B Rs 7,793 (after charges) below the old-rule
 | 2026-12-28 | 0 | 0 | 0 | 0 | 0 (old rules also 0) | flat day, NIFTY -0.34% to +0.3%; 4 gated signals, 11 of 23 silent trades reached T1 and all were gated out |
 | 2026-12-29 | 2 | 1 | +239 | +495 | +495 (old rules identical) | expiry day, NIFTY -0.69%; TATACONSUM T1 spike, AMBUJACEM stale-contract loss (guard merged after the session) |
 | 2026-12-30 | 10 | 8 | +49,624 | +21,956 | old rules replay (3 days) +30,649 vs package +22,451 | NIFTY +0.75 -> -0.76; 8 put alerts 12:49-13:25; revisit trigger met (B below the replay by more than Rs 3,000); realistic Rs 50k Plan B +12,815 |
-| 2026-12-31 | 1 | 0 | -1,295 | -648 | old rules identical (1 alert, same loss) | flat day, NIFTY +0.22 at alert; dead zone blocked 10 signals worth about -Rs 30,000 A; week to date B +21,803 (positive after charges) |
+| 2026-12-31 | 1 | 0 | -1,295 | -648 | old rules identical (1 alert, same loss) | flat day, NIFTY +0.22 at alert; dead zone blocked 6 puts worth about -Rs 30,000 A; week to date B +21,803 (positive after charges) |
