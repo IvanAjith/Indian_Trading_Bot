@@ -1224,6 +1224,11 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             snap_by_symbol = {s.symbol: s for s in snapshots}
             state["last_snap_by_symbol"] = snap_by_symbol
             _regime_check()
+            try:
+                import nifty_tape       # data only (31 Dec 2026): one NIFTY/market row per scan for the NIFTY study; never affects a trade
+                nifty_tape.record(snap_by_symbol, config.JOURNAL_DIR)
+            except Exception as exc:
+                print(f"[nifty_tape] skipped: {exc}")
             # Rank ALL qualifying symbols (not just the top N): suppressed / already-alerted names must
             # not use up the per-scan slots, or new symbols could never surface. The per-scan cap
             # (TOP_N_SIGNALS_PER_DAY) is applied below, after filtering.
