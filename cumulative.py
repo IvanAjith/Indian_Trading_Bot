@@ -98,6 +98,8 @@ def build(history_dir, today_dir, today=None):
                (wk_label, _tot([r for r in base if r["date"] >= wk_from])),
                ("MTD", _tot([r for r in base if r["date"] >= m_from]))]
     if pkg_era:
+        if iso >= "2027-01-01":          # new year: a fresh YTD row (from 1 Jan 2027); Package keeps counting from the first package session
+            periods.append(("YTD", _tot([r for r in base if r["date"][:4] == iso[:4]])))
         periods.append(("Package", _tot(base)))
     else:
         periods.append(("YTD", _tot([r for r in rows if r["date"][:4] == iso[:4]])))

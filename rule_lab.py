@@ -22,6 +22,7 @@ fills with 1% slippage.
 
 import argparse
 import collections
+import datetime as _dt
 import os
 import sys
 
@@ -434,6 +435,46 @@ def _pre_package_set(rows):
         config.PACKAGE_LIVE, config.NO_ALERTS_AFTER = keep
 
 
+def _no_gates_set(rows):
+    """Replay with NO gates at all (score 70, cutoff 14:45, no day-move gate, no NIFTY gate, no dead zone, no package): what the bot would have sent before 7 Dec."""
+    names = ("PACKAGE_LIVE", "NO_ALERTS_AFTER", "BLOCK_AGAINST_DAY_MOVE_PCT", "BLOCK_AGAINST_NIFTY")
+    keep = {k: getattr(config, k, None) for k in names}
+    try:
+        config.PACKAGE_LIVE, config.NO_ALERTS_AFTER, config.BLOCK_AGAINST_DAY_MOVE_PCT, config.BLOCK_AGAINST_NIFTY = False, "14:45", None, False
+        return _alert_set(rows)
+    finally:
+        for k, v in keep.items():
+            setattr(config, k, v)
+
+
+def package_saving_lines(rows, journal_dir, day):
+    """What the package saved (31 Dec 2026, user request): the same days replayed three ways - live package, the rules before the package (dead zone
+    live) and no gates at all - for Today, week/month/year to date, the package era and all history. 'Saved' = package minus the other set, Plan B and Plan A,
+    before charges. Replay on every journal row (alerted, silent and package twins), so it can differ a little from the live totals."""
+    allrows = [r for r in rows if r.get("date") and not r.get("manual")]
+    if journal_dir:
+        allrows += [t for t in wr.load(journal_dir, twins=True) if t.get("date")]
+    d = _dt.date.fromisoformat(day)
+    monday = (d - _dt.timedelta(days=d.weekday())).isoformat()
+    periods = [("Today", lambda x: x == day), ("Week to date", lambda x: x >= monday), ("Month to date", lambda x: x[:7] == day[:7]),
+               ("Year to date", lambda x: x[:4] == day[:4]), ("Package era (from " + PACKAGE_START + ")", lambda x: x >= PACKAGE_START), ("All history", lambda x: True)]
+    L = ["## What the package saved (replay of the same days; before charges)", "",
+         "| Period | Package: calls / Plan A / Plan B | Before the package (dead zone, no package): calls / Plan A / Plan B | Saved vs before (A / B) | No gates at all: calls / Plan A / Plan B | Saved vs no gates (A / B) |",
+         "|---|---|---|---|---|---|"]
+    for name, pred in periods:
+        sub = [r for r in allrows if pred(r["date"])]
+        if not sub:
+            continue
+        out = []
+        for fn in (_alert_set, _pre_package_set, _no_gates_set):
+            rs = [sub[i] for i in fn(sub)]
+            out.append((len(rs), sum(r.get("a_pnl") or 0 for r in rs), sum(r.get("b_pnl") or 0 for r in rs)))
+        (pn, pa, pb), (on, oa, ob), (gn, ga, gb) = out
+        L.append(f"| {name} | {pn} / {money(pa)} / {money(pb)} | {on} / {money(oa)} / {money(ob)} | {money(pa - oa)} / {money(pb - ob)} | "
+                 f"{gn} / {money(ga)} / {money(gb)} | {money(pa - ga)} / {money(pb - gb)} |")
+    return L + [""]
+
+
 def package_check_lines(rows, journal_dir=None):
     """The agreed 10-session check of the package: live (package) alerts against what the rules before it would have sent on the same days.
     Success = Plan B net of charges above the pre-package replay, return on invested >= 3%, T1 rate >= 50%; revisit if Plan B is more than
@@ -619,6 +660,7 @@ def daily_markdown(rows, day, journal_dir=None):
           f"- Silent/other trades: {len(today) - len(live)}; reached T1 overall: {sum(1 for r in today if r.get('t1_reached'))}.", "",
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
     L += package_check_lines(rows, journal_dir)
+    L += package_saving_lines(rows, journal_dir, day)
     L += next_expiry_lines(rows, journal_dir)
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:

@@ -282,6 +282,9 @@ STRIKE_MIN_OI = 1000
 # 0 = off. Raise the numbers later if the data (journal fields option_volume / option_oi) shows thin contracts do worse.
 ALERT_MIN_CONTRACT_VOLUME = 1
 ALERT_MIN_CONTRACT_OI = 1
+# 31 Dec 2026 weekly meeting: a contract must also have traded at least this many LOTS today (volume / lot size). RVNL 172.5 PE (30 Dec) had 14 lots and was
+# judged not tradable; every other alert of the package era had 161+ lots. 0 = off. Blocked signals are logged as "stale_contract".
+ALERT_MIN_CONTRACT_LOTS = 50
 STRIKE_OI_WALL_RATIO = 1.5         # an opposing OI "wall" = a strike with at least this x the OI of the candidate
 
 # ---------------------------------------------------------------------------
@@ -464,6 +467,7 @@ NEXT_EXPIRY_ROLL_DAYS = 2
 
 RELEASE_TAG = "2026-12-28-package"
 RELEASE_NOTES = (
+    "31 Dec: stock/index contracts must have traded at least 50 lots today (ALERT_MIN_CONTRACT_LOTS = 50; 31 Dec weekly meeting, RVNL 14 lots); the running totals add a YTD row from 2027 and the Package row keeps counting from 28 Dec. "
     "29 Dec: stock options within 2 days of the monthly expiry now use the NEXT month's contracts (NEXT_EXPIRY_ROLL_DAYS = 2; first applies 25-27 Jan 2027, as 30 Dec is already the January series); contracts that have not traded today are never alerted (stale-price guard); "
     "28 Dec: PACKAGE LIVE (24 Dec meeting, package_rules.py): stock alert at score 65 before 11:00, stock volume 0.8-10x, no alerts from 13:30, premium at least Rs 5, stock puts need NIFTY <= -0.5%; stop 20% / T1 +15% unchanged; silent index tests still run to 14:45; "
     "23 Dec (logging only): a second run on the same day no longer overwrites the first run's regime/scores/blocked/after-exit/daylimits files, and the running totals keep a restarted day's earlier trades; "

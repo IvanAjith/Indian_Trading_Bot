@@ -737,7 +737,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
             return
         if not idea_s or _over_budget(idea_s.entry, idea_s.lot_size):
             return
-        if contract_is_stale(idea_s.context.get("option_volume"), idea_s.context.get("option_oi")):
+        if contract_is_stale(idea_s.context.get("option_volume"), idea_s.context.get("option_oi"), idea_s.lot_size):
             return          # the contract has not traded today: its price is stale, a paper trade on it would teach nothing
         idea_s.context["entry_clock"] = dt.datetime.now().strftime("%H:%M")
         idea_s.context["intraday"] = _intraday_context(r.symbol)
@@ -1274,7 +1274,7 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                     leg_c = None
                 if leg_c is not None and _over_budget(leg_c.ltp, leg_c.lot_size):
                     continue  # contract is over the per-lot budget - not interesting for this account
-                if leg_c is not None and contract_is_stale(leg_c.volume, leg_c.oi):
+                if leg_c is not None and contract_is_stale(leg_c.volume, leg_c.oi, leg_c.lot_size):
                     continue  # the contract has not traded today - its price is stale, no heads-up
                 cand_legs[r.symbol] = leg_c
                 key = (r.symbol, r.bias, today.isoformat())
@@ -1408,12 +1408,12 @@ def run_monitor(provider, use_paper: bool = False, max_cycles: int = None, sessi
                         state["skipped_budget"][r.symbol] = atm_cost
                         _shadow_cheaper(r)
                         continue
-                if contract_is_stale(idea.context.get("option_volume"), idea.context.get("option_oi")):
+                if contract_is_stale(idea.context.get("option_volume"), idea.context.get("option_oi"), idea.lot_size):
                     tag = (r.symbol, "stale_contract", today.isoformat())
                     if tag not in state["suppressed_logged"]:
                         state["suppressed_logged"].add(tag)
-                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: its {idea.option_type} {idea.strike:g} contract has not traded today "
-                              f"(volume {idea.context.get('option_volume')}, OI {idea.context.get('option_oi')}) - the price Rs {idea.entry:.2f} is stale.")
+                        print(f"[monitor] {now:%H:%M} - no {r.symbol} alert: its {idea.option_type} {idea.strike:g} contract has not traded enough today "
+                              f"(volume {idea.context.get('option_volume')} shares = {int(idea.context.get('option_volume') or 0) // max(int(idea.lot_size or 1), 1)} lots, OI {idea.context.get('option_oi')}; minimum {getattr(config, 'ALERT_MIN_CONTRACT_LOTS', 0)} lots) - the price Rs {idea.entry:.2f} cannot be trusted.")
                     _log_blocked(r, "stale_contract")
                     continue
                 if not package_rules.premium_ok(_is_index_symbol(idea.symbol), idea.entry):
