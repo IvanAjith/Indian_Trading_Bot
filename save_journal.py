@@ -8,7 +8,7 @@ overwriting what is already there - a day can have more than one run (for exampl
 
   trades.jsonl   -> new lines are appended
   YYYY-MM-DD.md  -> new trade sections are appended (the header is only written once)
-  regime-/scores-/blocked-/after-exit-/daylimits-<date>.jsonl -> lines the file does not have yet are appended
+  regime-/scores-/blocked-/after-exit-/daylimits-/nifty-tape-<date>.jsonl -> lines the file does not have yet are appended
 Anything else (e.g. weekly/, learnings.json) is left alone.
 """
 
@@ -47,7 +47,7 @@ def merge(src: str, dst: str) -> int:
         if name.startswith("universe-") and name.endswith(".txt"):   # the day's scanned-symbol list: simply copied (same list each run)
             with open(os.path.join(src, name)) as fh, open(os.path.join(dst, name), "w") as out:
                 out.write(fh.read())
-        elif name.endswith(".jsonl") and name.startswith(("regime-", "after-exit-", "blocked-", "daylimits-", "scores-")):
+        elif name.endswith(".jsonl") and name.startswith(("regime-", "after-exit-", "blocked-", "daylimits-", "scores-", "nifty-tape-")):
             # Fixed 23 Dec 2026: these used to be overwritten, so a second run on the same day (restart after a cancel) erased the first
             # run's readings. Now a second run only ADDS the lines the file does not have yet (exact-line match; order kept).
             target = os.path.join(dst, name)

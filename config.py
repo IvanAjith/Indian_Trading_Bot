@@ -467,6 +467,7 @@ NEXT_EXPIRY_ROLL_DAYS = 2
 
 RELEASE_TAG = "2026-12-28-package"
 RELEASE_NOTES = (
+    "31 Dec (data only): nifty_tape.py writes one NIFTY/market row per scan (ATM option quotes, IV, OI walls, PCR, market breadth, heavyweights) to journal/nifty-tape-<date>.jsonl for the NIFTY study; no alert, gate or trade changes. "
     "31 Dec: stock/index contracts must have traded at least 50 lots today (ALERT_MIN_CONTRACT_LOTS = 50; 31 Dec weekly meeting, RVNL 14 lots); the running totals add a YTD row from 2027 and the Package row keeps counting from 28 Dec. "
     "29 Dec: stock options within 2 days of the monthly expiry now use the NEXT month's contracts (NEXT_EXPIRY_ROLL_DAYS = 2; first applies 25-27 Jan 2027, as 30 Dec is already the January series); contracts that have not traded today are never alerted (stale-price guard); "
     "28 Dec: PACKAGE LIVE (24 Dec meeting, package_rules.py): stock alert at score 65 before 11:00, stock volume 0.8-10x, no alerts from 13:30, premium at least Rs 5, stock puts need NIFTY <= -0.5%; stop 20% / T1 +15% unchanged; silent index tests still run to 14:45; "
