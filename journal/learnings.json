@@ -1,17 +1,23 @@
 {
-  "generated": "2026-12-25",
-  "trades": 768,
+  "generated": "2027-01-02",
+  "trades": 961,
   "suggestions": [
     {
       "type": "avoid",
       "factor": "quick_stop",
-      "evidence": "31 trades with 'the stop was hit within minutes of entry' won 0% vs 46% without (737 trades)",
+      "evidence": "49 trades with 'the stop was hit within minutes of entry' won 0% vs 50% without (912 trades)",
       "action": "Entry may have been at a spike; look at waiting for confirmation."
+    },
+    {
+      "type": "avoid",
+      "factor": "oi_against",
+      "evidence": "20 trades with 'open interest built up AGAINST the trade's direction' won 30% vs 48% without (941 trades)",
+      "action": "Do not count OI build-up that points the other way (a call with PUT build-up, a put with CALL build-up); require OI to agree with the direction."
     },
     {
       "type": "weak group",
       "factor": "Strike type: index regime (silent test)",
-      "evidence": "15 trades, win rate 27% (overall 44%), average -₹2,895 per trade",
+      "evidence": "15 trades, win rate 27% (overall 47%), average -₹2,895 per trade",
       "action": "Consider skipping or tightening signals in this group (Strike type: index regime (silent test))."
     }
   ]
