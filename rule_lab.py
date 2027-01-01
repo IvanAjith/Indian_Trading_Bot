@@ -475,6 +475,76 @@ def package_saving_lines(rows, journal_dir, day):
     return L + [""]
 
 
+GATE_LABELS = {"nifty_dead_zone": "NIFTY dead zone (0.2%)", "pkg_volume": "volume band", "pkg_put_nifty": "stock put needs NIFTY <= -0.5%",
+               "against_day_move": "against the stock's day move", "pkg_min_premium": "premium under Rs 5", "stale_contract": "stale/thin contract",
+               "against_nifty": "against NIFTY"}
+
+
+def _gate_rows(rows, journal_dir):
+    """Silent paper trades of signals a gate blocked (the row carries blocked_by), including the package 'twin' re-signals."""
+    allr = [r for r in rows if r.get("date") and not r.get("manual")]
+    if journal_dir:
+        allr += [t for t in wr.load(journal_dir, twins=True) if t.get("date")]
+    return [r for r in allr if r.get("blocked_by") and r.get("variant") not in ("index_trigger", "index_regime")]
+
+
+def gate_summary(rows, journal_dir, pred):
+    """{gate: (n, reached T1, Plan A, Plan B)} over blocked signals whose date passes pred."""
+    out = {}
+    for r in _gate_rows(rows, journal_dir):
+        if not pred(r["date"]):
+            continue
+        g = out.setdefault(r["blocked_by"], [0, 0, 0.0, 0.0])
+        g[0] += 1
+        g[1] += 1 if r.get("t1_reached") else 0
+        g[2] += r.get("a_pnl") or 0
+        g[3] += r.get("b_pnl") or 0
+    return out
+
+
+def _plain(x):
+    return f"\u20b9{abs(x):,.0f}"
+
+
+def _verdict(b):
+    return ("IN YOUR FAVOUR - saved " + _plain(b) + " of losses") if b < 0 else (("AGAINST YOU - cost " + _plain(b) + " of profit") if b > 0 else "neutral")
+
+
+def gate_lines(rows, day, journal_dir=None, html=False):
+    """Bullets: each blocked signal of the day with the gate and what it would have done, then per-gate totals (today and since the package)."""
+    bold = (lambda t: f"<b>{t}</b>") if html else (lambda t: f"**{t}**")
+    esc = (lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")) if html else (lambda t: t)
+    today = [r for r in _gate_rows(rows, journal_dir) if r["date"] == day]
+    L = [bold("Gates: what each blocked signal would have done (replay of its silent paper trade, before charges)")]
+    if not today:
+        L.append("- No signal that would have alerted was blocked today.")
+    shown = sorted(today, key=lambda x: x.get("entry_clock") or "")
+    if html and len(shown) > 10:          # keep the Telegram message short
+        L.append(f"- (showing 10 of {len(shown)} blocked signals; the rest are in the full report)")
+        shown = shown[:10]
+    for r in shown:
+        res = "reached T1" if r.get("t1_reached") else "did not reach T1"
+        nc = r.get("nifty_chg_pct")
+        nif = "" if nc is None else f" (NIFTY {nc:+.2f}%)"
+        L.append(esc(f"- {r['symbol']} {r['option_type']} {r.get('entry_clock', '')} (score {r.get('score', 0):.0f}): blocked by {GATE_LABELS.get(r['blocked_by'], r['blocked_by'])}"
+                 f"{nif} - {res}, "
+                 f"{'it would have made ' if (r.get('a_pnl') or 0) >= 0 else 'it would have lost '}{_plain(r.get('a_pnl') or 0)} Plan A / {_plain(r.get('b_pnl') or 0)} Plan B"))
+    def block(title, pred):
+        g = gate_summary(rows, journal_dir, pred)
+        if not g:
+            return []
+        out = [bold(title)]
+        for k, (n, t1, a, b) in sorted(g.items(), key=lambda kv: -kv[1][0]):
+            out.append(esc(f"- {GATE_LABELS.get(k, k)}: blocked {n}, {t1} would have reached T1, Plan A {money(a)} / Plan B {money(b)} = {_verdict(b)}"))
+        top = max(g.items(), key=lambda kv: kv[1][0])
+        tot_a, tot_b = sum(v[2] for v in g.values()), sum(v[3] for v in g.values())
+        out.append(esc(f"- Blocked the most: {GATE_LABELS.get(top[0], top[0])} ({top[1][0]}). All gates together: Plan A {money(tot_a)} / Plan B {money(tot_b)} = {_verdict(tot_b)}"))
+        return out
+    L += block("Gate totals today", lambda d: d == day)
+    L += block("Gate totals since the package (28 Dec)", lambda d: d >= PACKAGE_START)
+    return L
+
+
 def package_check_lines(rows, journal_dir=None):
     """The agreed 10-session check of the package: live (package) alerts against what the rules before it would have sent on the same days.
     Success = Plan B net of charges above the pre-package replay, return on invested >= 3%, T1 rate >= 50%; revisit if Plan B is more than
@@ -661,6 +731,7 @@ def daily_markdown(rows, day, journal_dir=None):
           "## What today's Target 1 trades had (hypothesis only)", ""] + winners_vs_losers(today) + [""]
     L += package_check_lines(rows, journal_dir)
     L += package_saving_lines(rows, journal_dir, day)
+    L += gate_lines(rows, day, journal_dir) + [""]
     L += next_expiry_lines(rows, journal_dir)
     L += ["## Silent intraday index regime test (no alerts; compare with the daily-trend signal)", ""] + regime_summary(rows, day, journal_dir) + [""]
     try:
@@ -719,6 +790,10 @@ def telegram_note(rows, day, journal_dir=None):
             lines.append("Index regime (silent test, no alerts): " + " ".join(silent + flips))
     except Exception:
         pass
+    try:
+        lines += [""] + gate_lines(rows, day, journal_dir, html=True)
+    except Exception as exc:
+        print(f"[rule_lab] gate lines skipped: {exc}")
     lines.append(f"Data checks: {issues} issue(s), {clean} of {len(rows)} rows clean. Full report: journal/lab/ on the journal-data branch.")
     return "\n".join(lines)
 

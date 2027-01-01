@@ -118,6 +118,11 @@ def build(history_dir, today_dir, today=None):
         allt = _tot(rows)
         out += (f"\n<i>All history since {first_d:%d %b %Y} (before and after the package): Plan A {_amt(allt['a'])} ({_p(allt['pa'])}), "
                 f"Plan B {_amt(allt['b'])} ({_p(allt['pb'])}), success {_succ(allt)}.</i>")
+        if iso >= "2027-01-01":          # the closed year stays on the page as one fixed line (31 Dec 2026 request)
+            y26 = _tot([r for r in rows if r["date"] < "2027-01-01"])
+            if y26["n"]:
+                out += (f"\n<i>2026 (26 Nov-31 Dec, closed): Plan A {_amt(y26['a'])} ({_p(y26['pa'])}), Plan B {_amt(y26['b'])} ({_p(y26['pb'])}), "
+                        f"success {_succ(y26)}. Since 1 Jan 2027 the YTD row above is the new year.</i>")
     return out
 
 
