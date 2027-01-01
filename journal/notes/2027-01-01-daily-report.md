@@ -11,3 +11,23 @@ NIFTY: opened -0.5% (gap down), recovered to about -0.05%; every index reading n
 **Package check (session 5 of 10):** unchanged (no alerts): live 13 calls B +21,803 (after charges +20,803) against old-rules replay +30,002 (+28,596); criteria as before (user's test - a positive Plan B week after charges - still met).
 **What the package saved (today):** 0 / 0 (no alerts under either); against no gates (2 alerts, -952 A / -476 B) it saved +952 A / +476 B. Year to date table: package +129,031 A / +68,114 B against old rules +72,287 / +36,010 and no gates -45,273 / -31,232.
 **7. Recommendations:** none. **8. Agenda:** 15-minute data failures (21% today); flat-day behaviour (two flat days, 1 alert in total: the package is quiet when NIFTY is quiet); one blocked winner (DELHIVERY) is the dead-zone cost on a flat day. **9. Patterns:** replicated - flat NIFTY days give silent puts about 16% T1 (4 of 25) and few alerts; the dead zone blocked 1 winner, 3 losers.
+
+
+## Gate report (added 1 Jan after the user's request)
+**Gates: what each blocked signal would have done (replay of its silent paper trade, before charges)**
+- ADANIENT PE 09:46 (score 66): blocked by volume band (NIFTY -0.50%) - did not reach T1, it would have lost ₹7,503 Plan A / ₹3,751 Plan B
+- SBILIFE PE 10:15 (score 69): blocked by volume band (NIFTY -0.29%) - reached T1, it would have made ₹1,395 Plan A / ₹1,512 Plan B
+- DELHIVERY PE 10:55 (score 66): blocked by NIFTY dead zone (0.2%) (NIFTY -0.17%) - reached T1, it would have made ₹8,985 Plan A / ₹2,802 Plan B
+- ASTRAL PE 11:50 (score 70): blocked by NIFTY dead zone (0.2%) (NIFTY -0.07%) - did not reach T1, it would have lost ₹204 Plan A / ₹102 Plan B
+**Gate totals today**
+- volume band: blocked 2, 1 would have reached T1, Plan A -₹6,108 / Plan B -₹2,239 = IN YOUR FAVOUR - saved ₹2,239 of losses
+- NIFTY dead zone (0.2%): blocked 2, 1 would have reached T1, Plan A +₹8,781 / Plan B +₹2,700 = AGAINST YOU - cost ₹2,700 of profit
+- Blocked the most: volume band (2). All gates together: Plan A +₹2,673 / Plan B +₹461 = AGAINST YOU - cost ₹461 of profit
+**Gate totals since the package (28 Dec)**
+- NIFTY dead zone (0.2%): blocked 12, 5 would have reached T1, Plan A -₹7,216 / Plan B -₹7,148 = IN YOUR FAVOUR - saved ₹7,148 of losses
+- volume band: blocked 8, 5 would have reached T1, Plan A +₹16,395 / Plan B +₹7,577 = AGAINST YOU - cost ₹7,577 of profit
+- stock put needs NIFTY <= -0.5%: blocked 3, 3 would have reached T1, Plan A +₹18,762 / Plan B +₹7,117 = AGAINST YOU - cost ₹7,117 of profit
+- premium under Rs 5: blocked 1, 0 would have reached T1, Plan A +₹2,064 / Plan B +₹1,032 = AGAINST YOU - cost ₹1,032 of profit
+- Blocked the most: NIFTY dead zone (0.2%) (12). All gates together: Plan A +₹30,005 / Plan B +₹8,578 = AGAINST YOU - cost ₹8,578 of profit
+
+**IV (computed from the tape, Black-Scholes):** ATM IV 11.7% at the open, 10.2-10.4% at 13:00-14:00, 9.7% at 15:00 (median 10.8%) on a flat day: about 2 volatility points (roughly 15% of an ATM premium) lost on top of time decay. Call and put IV differ by under 1 point all day. Code: nifty_lab/iv.py.

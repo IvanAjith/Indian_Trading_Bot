@@ -12,3 +12,6 @@ Still missing and would help (needs your OK, extra API calls): India VIX, 1-minu
 ## Candidates under test (nifty_lab/scoreboard.py, run each day, first signal per day)
 prev_level_break, vwap_flip, range_break (existing silent triggers); new: gap_fade, compress_break, failed_break (trap reversal), vwap_hold, trend_pm (afternoon trend day), exhaustion_fade. Model-based first run (23 days): range_break 11:30-13:30 skipping Mon/Tue: 11 calls, 64% T1, +Rs 5,741; vwap_flip 09:45-14:00 skipping Mon/Tue: 10 calls, 70%, +Rs 6,638; trend_pm: 8-13 calls, 62%; vwap_hold 11:30-13:30 skipping Mon/Tue: 8 calls, 62%; compress_break and prev_level_break lose. All small samples, picked from many; treat as leads.
 Planned once tape data exists (about 10 sessions): OI-wall proximity, PCR shift, IV expansion, breadth divergence from NIFTY, heavyweight lead/lag, and a 'one best moment per day' selector that waits for 2 candidates to agree.
+
+## Update 1 Jan 2027
+Tape works (292 rows). Broker IV is 0, so IV is computed offline from option prices (nifty_lab/iv.py): 1 Jan ATM IV fell 11.7% -> 9.7% through the day. New hypothesis to test as tape days accumulate: on flat/neutral days IV bleed makes long NIFTY options lose beyond time decay, so a NIFTY call needs a volatility-expansion or trend-day condition first.
