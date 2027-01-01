@@ -126,3 +126,7 @@ Win = reached Target 1. Data: 188 trades, 26 Nov - 7 Dec 2026 (55 reached T1 = 2
 ## 31 Dec 2026 (flat NIFTY, package day 4)
 - Replicated: on flat NIFTY days stock puts lose (28 silent puts, 5 reached T1, A -77,123); the NIFTY dead zone blocks them.
 - Single day: marginal pass (NIFTY +0.22% vs the 0.2% dead zone) lost -3.5%.
+
+## 1 Jan 2027 (flat NIFTY, package day 5)
+- Replicated: flat NIFTY days -> package sends 0-1 alerts; silent stock puts reach T1 16% (4/25); dead zone blocked 1 winner and 3 losers.
+- Data: 15-minute candle failures 21% (44/206).
