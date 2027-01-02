@@ -126,6 +126,36 @@ def build(history_dir, today_dir, today=None):
     return out
 
 
+def widget_payload(history_dir, today=None):
+    """Numbers for the iPhone home-screen widget (1 Jan 2027): today / week / month / year to date, plus the closed 2026 and the last sessions.
+    Calendar periods (week from Monday, month, year), alerted trades only, Plan A and Plan B before charges. Information only."""
+    today = today or dt.date.today()
+    iso = today.isoformat()
+    rows = _rows(history_dir)
+    monday = (today - dt.timedelta(days=today.weekday())).isoformat()
+
+    def pack(rs):
+        t = _tot(rs)
+        return {"n": t["n"], "t1": t["t1"], "a": round(t["a"]), "b": round(t["b"]), "pa": round(t["pa"], 1), "pb": round(t["pb"], 1)}
+    all_dates = set()
+    path = os.path.join(history_dir or "", "trades.jsonl")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    all_dates.add(json.loads(line).get("date"))
+                except ValueError:
+                    continue
+    days = sorted(d for d in all_dates if d and d <= iso)[-12:]
+    return {"date": iso, "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "today": pack([r for r in rows if r["date"] == iso]),
+            "wtd": pack([r for r in rows if r["date"] >= monday]),
+            "mtd": pack([r for r in rows if r["date"][:7] == iso[:7]]),
+            "ytd": pack([r for r in rows if r["date"][:4] == iso[:4]]),
+            "y2026": pack([r for r in rows if r["date"] < "2027-01-01"]),
+            "days": [{"d": d, **{k: v for k, v in pack([r for r in rows if r["date"] == d]).items() if k in ("n", "a", "b")}} for d in days]}
+
+
 def text_for_summary():
     """Used by main.py at session end; never raises."""
     try:

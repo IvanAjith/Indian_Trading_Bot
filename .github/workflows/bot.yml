@@ -114,6 +114,8 @@ jobs:
           rm -rf /tmp/jdata
           git clone --quiet --depth 1 --branch journal-data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/jdata
           python save_journal.py journal /tmp/jdata/journal
+          # The iPhone widget reads this one small file (today / week / month / year totals); a problem here must never block the journal save
+          python write_widget_data.py /tmp/jdata/journal || echo "widget data failed (not fatal)"
           # Nightly learning report (journal/lab/) + a short Telegram note; a problem here must never block the journal save
           python rule_lab.py --journal-dir /tmp/jdata/journal --telegram || echo "rule lab failed (not fatal)"
           cd /tmp/jdata
